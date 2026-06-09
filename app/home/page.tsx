@@ -1,5 +1,3 @@
-import Lanyard from "@/components/ui/Lanyard/Lanyard"
-
 const HomePage = () => {
   return (
     <div>

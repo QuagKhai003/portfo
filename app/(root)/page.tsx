@@ -1,11 +1,12 @@
-import Lanyard from "@/components/ui/Lanyard/Lanyard"
+import LandingClient from './LandingClient'
 
-const LandingPage = () => {
-  return (
-    <div>
-      <Lanyard position={[0, 0, 20]} gravity={[0, -40, 0]} />
-    </div>
-  )
+export default async function LandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const params = await searchParams
+  const destination = params[''] === 'grad' ? '/graduation' : '/home'
+
+  return <LandingClient destination={destination} />
 }
-
-export default LandingPage
