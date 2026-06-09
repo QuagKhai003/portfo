@@ -46,7 +46,7 @@ export default function Lanyard({
     <div className="relative z-0 w-full h-screen flex justify-center items-center transform scale-100 origin-center">
       <Canvas
         camera={{ position, fov }}
-        dpr={[1, isMobile ? 1.5 : 2]}
+        dpr={[1, 1.5]}
         gl={{ alpha: transparent }}
         onCreated={({ gl }) => gl.setClearColor(new THREE.Color(0x000000), transparent ? 0 : 1)}
       >
@@ -163,6 +163,8 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, onCardPull }: Ban
       });
     }
     if (fixed.current) {
+      if (!j1.current || !j2.current || !j3.current || !card.current || !band.current) return;
+
       [j1, j2].forEach(ref => {
         if (!ref.current.lerped) ref.current.lerped = new THREE.Vector3().copy(ref.current.translation());
         const clampedDistance = Math.max(0.1, Math.min(1, ref.current.lerped.distanceTo(ref.current.translation())));
@@ -171,10 +173,18 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, onCardPull }: Ban
           delta * (minSpeed + clampedDistance * (maxSpeed - minSpeed))
         );
       });
-      curve.points[0].copy(j3.current.translation());
-      curve.points[1].copy(j2.current.lerped);
-      curve.points[2].copy(j1.current.lerped);
-      curve.points[3].copy(fixed.current.translation());
+
+      const p0 = j3.current.translation();
+      const p1 = j2.current.lerped;
+      const p2 = j1.current.lerped;
+      const p3 = fixed.current.translation();
+
+      if ([p0, p1, p2, p3].some((p: any) => isNaN(p.x) || isNaN(p.y) || isNaN(p.z))) return;
+
+      curve.points[0].copy(p0);
+      curve.points[1].copy(p1);
+      curve.points[2].copy(p2);
+      curve.points[3].copy(p3);
       band.current.geometry.setPoints(curve.getPoints(isMobile ? 16 : 32));
       ang.copy(card.current.angvel());
       rot.copy(card.current.rotation());
