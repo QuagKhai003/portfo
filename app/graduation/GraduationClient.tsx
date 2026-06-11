@@ -110,7 +110,6 @@ export default function GraduationClient() {
     >
       <div className={cx(styles.orb, styles.orbA)} aria-hidden="true" />
       <div className={cx(styles.orb, styles.orbB)} aria-hidden="true" />
-      <div className={styles.grain} aria-hidden="true" />
 
       <div className={styles.fitWrap} style={{ transform: `scale(${scale})` }}>
         <div className={styles.stage}>

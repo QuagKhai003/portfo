@@ -59,54 +59,28 @@
   background: radial-gradient(120% 108% at 50% 44%, transparent 48%, rgba(2, 1, 6, 0.7) 100%);
 }
 
-/* Film grain — subtle moving speckle */
-.grain {
-  position: absolute;
-  inset: -60%;
-  z-index: 55;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 140px 140px;
-  /* static — animating a full-viewport blended layer is expensive */
-}
-
-/* Ambient depth — cool glows. Drift is translate-only (no scale) so the heavy
-   blur is rasterized once and merely moved on the GPU — cheap to animate. */
+/* Ambient depth — soft static glows (rasterized once; no per-frame cost) */
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
+  filter: blur(60px);
   pointer-events: none;
   z-index: 0;
-  will-change: transform;
 }
 .orbA {
   top: -12%;
   left: -8%;
-  width: 48vmax;
-  height: 48vmax;
-  background: radial-gradient(circle, rgba(124, 108, 240, 0.28), transparent 62%);
-  animation: drift 26s ease-in-out infinite;
+  width: 46vmax;
+  height: 46vmax;
+  background: radial-gradient(circle, rgba(124, 108, 240, 0.26), transparent 62%);
 }
 .orbB {
   bottom: -16%;
   right: -10%;
-  width: 44vmax;
-  height: 44vmax;
+  width: 42vmax;
+  height: 42vmax;
   /* cool steel counter-glow for a refined two-tone grade */
-  background: radial-gradient(circle, rgba(94, 124, 200, 0.16), transparent 64%);
-  animation: drift 30s ease-in-out infinite reverse;
-}
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(3%, -2%);
-  }
+  background: radial-gradient(circle, rgba(94, 124, 200, 0.15), transparent 64%);
 }
 
 /* ── Fit wrapper: scaled to the viewport via inline style in JS ──────────── */
@@ -139,6 +113,7 @@
 }
 .leaning .leanWrap {
   animation: lean 1.1s cubic-bezier(0.38, 0.05, 0.3, 1);
+  will-change: transform;
 }
 @keyframes lean {
   0% {
@@ -171,8 +146,8 @@
   transform: translateX(-50%);
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(60% 55% at 50% 70%, rgba(124, 108, 240, 0.34), transparent 70%);
-  filter: blur(64px);
+  background: radial-gradient(60% 55% at 50% 70%, rgba(124, 108, 240, 0.32), transparent 70%);
+  filter: blur(40px);
 }
 
 /* Back wall — dark graphite glass; inset shadow reads as the opening */
@@ -189,9 +164,7 @@
     0 60px 120px rgba(8, 6, 20, 0.7),
     0 18px 50px rgba(0, 0, 0, 0.55),
     inset 0 22px 34px -16px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 1px 0 0 rgba(255, 255, 255, 0.08),
-    inset -1px 0 0 rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* Clips the letter so it only ever appears to rise out of the opening */
@@ -212,9 +185,10 @@
   bottom: calc(var(--body-h) - var(--tuck));
   height: calc(var(--rise) + var(--tuck));
   z-index: 10;
-  border-radius: 16px 16px 6px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  /* frosted glass: top sheen over a deep translucent graphite */
+  border-radius: 22px 22px 6px 6px;
+  /* frosted glass: top sheen over a deep translucent graphite. No side border
+     (it drew a grayish line down the edges) — the top sheen + lighter tone
+     against the envelope define the card. */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 16%),
     linear-gradient(168deg, rgba(42, 39, 62, 0.94) 0%, rgba(26, 24, 40, 0.96) 58%, rgba(20, 18, 32, 0.97) 100%);
@@ -265,14 +239,13 @@
   /* high corners hide the letter at the sides when sealed; deep central V is
      the "mouth" the flap covers when closed and reveals when it lifts */
   clip-path: polygon(0 2%, 50% 46%, 100% 2%, 100% 100%, 0 100%);
+  /* a touch darker than the flap — subtle separation, not high contrast */
   background:
-    radial-gradient(85% 62% at 50% 100%, rgba(124, 108, 240, 0.2), transparent 60%),
-    linear-gradient(168deg, #322e4c 0%, #221f34 56%, #17142400 100%),
-    linear-gradient(#1a1727, #1a1727);
-  /* crisp hairline catching the chevron edge + faint accent rim */
-  filter:
-    drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.32))
-    drop-shadow(0 0 2px rgba(139, 124, 246, 0.4));
+    radial-gradient(85% 62% at 50% 100%, rgba(124, 108, 240, 0.16), transparent 60%),
+    linear-gradient(168deg, #2c2944 0%, #1d1a2e00 56%, transparent 100%),
+    linear-gradient(#191628, #191628);
+  /* single crisp hairline catching the chevron edge */
+  filter: drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.28));
 }
 
 /* ── Flap — graphite glass, lit top edge + diagonal sheen ────────────────── */
@@ -284,13 +257,15 @@
   height: var(--flap-h);
   z-index: 30;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
+  /* only slightly lighter than the pocket; a soft shadow carries the depth */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 6%),
-    linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.1) 50%, transparent 62%),
-    linear-gradient(172deg, #353150 0%, #262237 45%, #1a1728 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 7%),
+    linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.08) 50%, transparent 62%),
+    linear-gradient(172deg, #393655 0%, #2f2c48 46%, #25223a 100%);
+  /* one soft cast shadow onto the pocket + a faint lit edge */
   filter:
-    drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5))
-    drop-shadow(0 0 2px rgba(170, 160, 255, 0.45));
+    drop-shadow(0 7px 13px rgba(0, 0, 0, 0.42))
+    drop-shadow(0 0 1px rgba(180, 170, 255, 0.35));
   transform-origin: 50% 0%;
   transform: rotateX(0deg);
   transition: transform 0.9s cubic-bezier(0.5, 0.02, 0.27, 1);
@@ -407,13 +382,11 @@
   letter-spacing: 0.26em;
   text-transform: uppercase;
   color: #d4cff0;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(36, 32, 58, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 10px 20px;
   border-radius: 999px;
   white-space: nowrap;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
 }
 .hintArrow {
@@ -547,10 +520,8 @@
 }
 .btnGhost {
   color: #cbc6ea;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 .btnGhost:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -585,10 +556,7 @@
   }
   .leaning .leanWrap,
   .armed .seal::after,
-  .hintArrow,
-  .grain,
-  .orbA,
-  .orbB {
+  .hintArrow {
     animation: none;
   }
 }
