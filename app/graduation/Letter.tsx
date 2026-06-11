@@ -15,6 +15,10 @@ type LetterProps = {
 /**
  * The appreciation letter that rises out of the envelope.
  * Graduation-specific, so it lives in the route folder rather than components/ui.
+ *
+ * Everything (body, sign-off, buttons) scrolls as one letter — the controls are
+ * revealed when you scroll to the end. A fixed fade at the card's bottom dissolves
+ * the text into the envelope's V so nothing cuts off hard.
  */
 export default function Letter({ name, onName, active, onReplay, onNext }: LetterProps) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -49,20 +53,21 @@ export default function Letter({ name, onName, active, onReplay, onNext }: Lette
         <div className={styles.body}>
           <p>
             We started as classmates, but somewhere between the half-understood lectures
-            and the projects that refused to compile, you became my friend. You sat with
-            me through the questions too silly to ask out loud, and on the hard days you
-            were the reason I kept going.
+            and the projects that refused to compile, you became my friend.
           </p>
           <p>
-            So before the caps go up: <em>thank you for walking this journey with me.</em>{' '}
-            Learning was the assignment &mdash; your friendship was the gift.
+            You sat with me through the questions too silly to ask out loud, celebrated the
+            small wins like they were huge, and on the days I wanted to quit, you were the
+            reason I kept going.
+          </p>
+          <p>
+            So before the caps go up: thank you for walking this journey with me.{' '}
+            <em>Learning was the assignment &mdash; your friendship was the gift.</em>
           </p>
         </div>
 
         <p className={styles.signOff}>Sincerely,</p>
         <p className={styles.signName}>Khai</p>
-
-        <div className={styles.rule} />
 
         <div className={styles.actions}>
           <button

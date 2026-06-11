@@ -1,64 +1,114 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   Graduation — 3D envelope + appreciation letter
-   Phase classes live on .scene (the root). Both the envelope markup (Envelope)
-   and the letter markup (Letter) import this same module, so the hashed class
-   names match and the descendant selectors below resolve across components.
+   Graduation — glassmorphic 3D envelope + letter
+   Theme: elegant / futuristic / Apple-BMW — graphite glass, cool indigo accent,
+   crisp hairline edges, restrained light, soft depth.
 
    State classes (on .scene), each driven by one independent flag:
-     flapOpen    — flap is folded open
-     flapBehind  — flap z-index dropped behind the letter
-     leaning     — run the "lean toward you" animation
-     letterOut   — letter has risen out of the envelope
-   Keeping them independent lets the replay close the envelope in reverse
-   (letter in, THEN flap shut) without the two ever animating together.
+     flapOpen · flapBehind · leaning · letterOut · armed · entered
+   Keeping them independent lets the replay close in reverse (letter in, THEN
+   flap shut) without the two ever animating together.
    ─────────────────────────────────────────────────────────────────────────── */
 
 .scene {
-  /* fixed design size — the whole stage is scaled to the viewport in JS.
-     Wide + short so the composition reads landscape and fills the width. */
-  --ev-w: 920px;
-  --body-h: 250px; /* envelope pocket height                          */
-  --flap-h: 185px; /* how far the closed flap reaches down            */
-  --rise: 430px; /* how far the letter stands above the body top    */
-  --tuck: 130px; /* how deep the letter's bottom tucks into pocket  */
-  --paper-inset: 26px; /* letter is a little narrower than the envelope   */
+  /* design size (scaled to viewport in JS). Tall body → chunky envelope ratio */
+  --ev-w: 840px;
+  --body-h: 450px; /* envelope pocket height (taller, less rectangular) */
+  --flap-h: 330px; /* how far the closed flap reaches down            */
+  --rise: 410px; /* visible letter window (the rest scrolls)         */
+  --tuck: 222px; /* how deep the letter's bottom tucks into pocket  */
+  --paper-inset: 30px; /* letter is a little narrower than the envelope   */
+
+  --accent: #8b7cf6;
+  --hairline: rgba(255, 255, 255, 0.14);
 
   position: relative;
-  min-height: 100dvh;
+  height: 100dvh; /* pinned to the viewport — the page itself never scrolls */
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 28px 16px;
   overflow: hidden;
-  background: radial-gradient(125% 95% at 50% -12%, #1b0c3d 0%, #0c0518 52%, #050109 100%);
+  overscroll-behavior: none;
+  /* deep graphite backdrop with a cool indigo wash from above */
+  background: radial-gradient(135% 105% at 50% -18%, #1a1730 0%, #100e1d 38%, #09080f 68%, #050409 100%);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   isolation: isolate;
 }
 
-/* Ambient depth — soft glows behind the envelope */
+/* Dark "void" the envelope rises out of — fades the bottom into black */
+.scene::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32%;
+  z-index: 50;
+  pointer-events: none;
+  background: linear-gradient(to top, #040108 0%, rgba(4, 1, 8, 0.94) 24%, rgba(4, 1, 8, 0.5) 62%, transparent 100%);
+}
+
+/* Cinematic vignette — frames the composition, sits above everything */
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(120% 108% at 50% 44%, transparent 48%, rgba(2, 1, 6, 0.7) 100%);
+}
+
+/* Film grain — subtle moving speckle */
+.grain {
+  position: absolute;
+  inset: -60%;
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+  /* static — animating a full-viewport blended layer is expensive */
+}
+
+/* Ambient depth — cool glows. Drift is translate-only (no scale) so the heavy
+   blur is rasterized once and merely moved on the GPU — cheap to animate. */
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(100px);
+  filter: blur(90px);
   pointer-events: none;
   z-index: 0;
+  will-change: transform;
 }
 .orbA {
-  top: -8%;
-  left: -6%;
+  top: -12%;
+  left: -8%;
   width: 48vmax;
   height: 48vmax;
-  background: radial-gradient(circle, rgba(124, 58, 237, 0.26), transparent 62%);
+  background: radial-gradient(circle, rgba(124, 108, 240, 0.28), transparent 62%);
+  animation: drift 26s ease-in-out infinite;
 }
 .orbB {
-  bottom: -12%;
-  right: -8%;
-  width: 42vmax;
-  height: 42vmax;
-  background: radial-gradient(circle, rgba(168, 38, 211, 0.16), transparent 64%);
+  bottom: -16%;
+  right: -10%;
+  width: 44vmax;
+  height: 44vmax;
+  /* cool steel counter-glow for a refined two-tone grade */
+  background: radial-gradient(circle, rgba(94, 124, 200, 0.16), transparent 64%);
+  animation: drift 30s ease-in-out infinite reverse;
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(3%, -2%);
+  }
 }
 
-/* ── Fit wrapper: scaled to the viewport (~70%) via inline style in JS ────── */
+/* ── Fit wrapper: scaled to the viewport via inline style in JS ──────────── */
 .fitWrap {
   position: relative;
   z-index: 1;
@@ -69,23 +119,21 @@
 .stage {
   position: relative;
   width: var(--ev-w);
-  perspective: 1200px; /* gives the lean + flap their depth */
+  perspective: 1300px;
   opacity: 0;
-  transform: translateY(46px) scale(0.93);
+  transform: translateY(56px) scale(0.9);
   transition:
-    opacity 0.7s ease,
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 1s ease,
+    transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .entered .stage {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 
-/* ── Lean wrapper: tips toward the viewer and back during opening ─────────── */
+/* ── Lean wrapper: tips the top toward the viewer and back during opening ─── */
 .leanWrap {
   transform-style: preserve-3d;
-  /* pivot near the bottom so the TOP swings toward the viewer, like someone
-     holding the envelope and tilting it up to look inside */
   transform-origin: 50% 94%;
 }
 .leaning .leanWrap {
@@ -96,7 +144,6 @@
     transform: rotateX(0deg) translateZ(0);
   }
   42% {
-    /* top tilts toward the viewer + drawn closer — a held, "looking-in" pose */
     transform: rotateX(-22deg) translateZ(60px);
   }
   100% {
@@ -112,8 +159,22 @@
   perspective: 1600px;
 }
 
-/* Back wall of the pocket — the surface the letter sits against. The inset
-   shadow at the top reads as the dark opening behind a rising letter. */
+/* Key-light bloom — a cool glow pooled behind the glass */
+.envelope::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 116%;
+  height: 82%;
+  transform: translateX(-50%);
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 55% at 50% 70%, rgba(124, 108, 240, 0.34), transparent 70%);
+  filter: blur(64px);
+}
+
+/* Back wall — dark graphite glass; inset shadow reads as the opening */
 .pocketBack {
   position: absolute;
   left: 0;
@@ -121,27 +182,28 @@
   bottom: 0;
   height: var(--body-h);
   z-index: 1;
-  border-radius: 5px 5px 16px 16px;
-  background: linear-gradient(165deg, #281060 0%, #371079 42%, #29105f 100%);
+  border-radius: 7px 7px 20px 20px;
+  background: linear-gradient(168deg, #2b2842 0%, #1a1729 100%);
   box-shadow:
-    0 44px 90px rgba(40, 14, 92, 0.6),
-    0 14px 34px rgba(0, 0, 0, 0.5),
-    inset 0 16px 22px -12px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 60px 120px rgba(8, 6, 20, 0.7),
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    inset 0 22px 34px -16px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset -1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Clips the letter to the envelope: anything below the bottom edge stays
-   hidden, so the paper only ever appears to rise up out of the opening. */
+/* Clips the letter so it only ever appears to rise out of the opening */
 .paperClip {
   position: absolute;
   inset: 0;
   z-index: 10;
   overflow: hidden;
   pointer-events: none;
-  border-radius: 5px 5px 16px 16px;
+  border-radius: 7px 7px 20px 20px;
 }
 
-/* ── Letter ──────────────────────────────────────────────────────────────── */
+/* ── Letter — dark frosted glass card with light type ────────────────────── */
 .paper {
   position: absolute;
   left: var(--paper-inset);
@@ -149,47 +211,44 @@
   bottom: calc(var(--body-h) - var(--tuck));
   height: calc(var(--rise) + var(--tuck));
   z-index: 10;
-  border-radius: 12px 12px 4px 4px;
-  background: linear-gradient(168deg, #fffdf6 0%, #fdf6e9 55%, #f6ead5 100%);
+  border-radius: 16px 16px 6px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  /* frosted glass: top sheen over a deep translucent graphite */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 16%),
+    linear-gradient(168deg, rgba(42, 39, 62, 0.94) 0%, rgba(26, 24, 40, 0.96) 58%, rgba(20, 18, 32, 0.97) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 26px 46px rgba(18, 5, 42, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 40px 80px rgba(0, 0, 0, 0.6),
+    0 12px 30px rgba(0, 0, 0, 0.5);
   overflow: hidden;
-  /* resting: sits down inside the pocket, top edge peeking at the opening so
-     the flap reveals the letter as it lifts. It does NOT move during opening. */
-  transform: translateY(calc(var(--rise) + 22px));
+  /* resting: sits down inside the pocket, well covered by the front + flap */
+  transform: translateY(calc(var(--rise) + 40px));
   pointer-events: none;
   transition: transform 1s cubic-bezier(0.16, 0.84, 0.24, 1) 0.05s;
 }
-/* letter rises out only when the letterOut flag is set */
 .letterOut .paper {
   transform: translateY(0);
   pointer-events: auto;
 }
-.paper::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(120, 80, 30, 0.07);
-  pointer-events: none;
-  z-index: 2;
-}
 
+/* Body + signature scroll here; the footer fades over the bottom */
 .paperScroll {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  /* stop at the pocket line so content never hides behind the front panel */
-  bottom: var(--tuck);
+  /* Fills the whole card so the scrolling letter runs right down into the
+     envelope, where the opaque V front (pocketFront) genuinely clips it. The
+     big bottom padding keeps the buttons above the V edge when scrolled. */
+  bottom: 0;
   overflow-y: auto;
-  padding: 34px 66px 22px;
+  padding: 42px 60px 104px;
   scrollbar-width: thin;
-  scrollbar-color: #d8c9ec transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
-/* ── Pocket front: the single clean triangular panel holding the letter ──── */
+/* ── Pocket front — graphite glass with a crisp lit chevron edge ─────────── */
 .pocketFront {
   position: absolute;
   left: 0;
@@ -198,17 +257,20 @@
   height: var(--body-h);
   z-index: 20;
   pointer-events: none;
-  /* tall sides + deep central V: the high corners keep the letter hidden at
-     the edges when sealed (the triangular flap can't cover them), while the
-     central V is the "mouth" the flap covers when closed and reveals the
-     resting letter when it lifts. The deep tuck hides the bottom when risen. */
-  clip-path: polygon(0 4%, 50% 48%, 100% 4%, 100% 100%, 0 100%);
-  background: linear-gradient(168deg, #4c1d95 0%, #3a1183 55%, #29105f 100%);
-  /* faint light catching the chevron edge — follows the clip, no harsh lines */
-  filter: drop-shadow(0 -1px 0 rgba(214, 198, 255, 0.16));
+  /* high corners hide the letter at the sides when sealed; deep central V is
+     the "mouth" the flap covers when closed and reveals when it lifts */
+  clip-path: polygon(0 2%, 50% 46%, 100% 2%, 100% 100%, 0 100%);
+  background:
+    radial-gradient(85% 62% at 50% 100%, rgba(124, 108, 240, 0.2), transparent 60%),
+    linear-gradient(168deg, #322e4c 0%, #221f34 56%, #17142400 100%),
+    linear-gradient(#1a1727, #1a1727);
+  /* crisp hairline catching the chevron edge + faint accent rim */
+  filter:
+    drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.32))
+    drop-shadow(0 0 2px rgba(139, 124, 246, 0.4));
 }
 
-/* ── Flap (top, hinged at its top edge) — single robust face ─────────────── */
+/* ── Flap — graphite glass, lit top edge + diagonal sheen ────────────────── */
 .flap {
   position: absolute;
   left: 0;
@@ -217,8 +279,13 @@
   height: var(--flap-h);
   z-index: 30;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-  background: linear-gradient(172deg, #1e0846 0%, #3b0f80 36%, #5b21b6 74%, #7c3aed 100%);
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 6%),
+    linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.1) 50%, transparent 62%),
+    linear-gradient(172deg, #353150 0%, #262237 45%, #1a1728 100%);
+  filter:
+    drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 2px rgba(170, 160, 255, 0.45));
   transform-origin: 50% 0%;
   transform: rotateX(0deg);
   transition: transform 0.9s cubic-bezier(0.5, 0.02, 0.27, 1);
@@ -228,51 +295,63 @@
   transform: rotateX(180deg);
 }
 .flapBehind .flap {
-  z-index: 4; /* once past vertical, tuck behind the rising letter */
-  filter: none;
+  z-index: 4;
 }
 
-/* Wax seal at the flap tip — a real button so it's clickable when armed */
+/* ── Wax → glass seal: a brushed disc, clickable when armed ──────────────── */
 .seal {
   position: absolute;
   left: 50%;
-  bottom: 22px;
-  width: 60px;
-  height: 60px;
-  margin-left: -30px;
+  bottom: 26px;
+  width: 70px;
+  height: 70px;
+  margin-left: -35px;
   padding: 0;
   appearance: none;
   -webkit-appearance: none;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 34% 30%, #d8c9ff 0%, #7c3aed 44%, #4c1d95 100%);
-  border: 2px solid rgba(216, 201, 255, 0.5);
+  background:
+    radial-gradient(circle at 38% 28%, rgba(255, 255, 255, 0.5), transparent 34%),
+    radial-gradient(circle at 50% 60%, #4a4768 0%, #2a2740 52%, #1a1828 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 3px 12px rgba(0, 0, 0, 0.45),
-    inset 0 -2px 5px rgba(0, 0, 0, 0.35),
-    inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    0 10px 24px rgba(0, 0, 0, 0.55),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.5),
+    inset 0 3px 6px rgba(255, 255, 255, 0.3),
+    0 0 0 6px rgba(139, 124, 246, 0.08);
   cursor: default;
-  transition: transform 0.2s ease;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1),
+    box-shadow 0.25s ease;
 }
 .sealMark {
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
-  font-size: 28px;
+  font-size: 30px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.92);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(180deg, #ffffff, #b9b1e6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
 }
 
-/* Armed: the seal invites a click (pointer + expanding pulse ring) */
+/* Armed: invite the click (pointer + accent pulse ring + glow) */
 .armed .seal {
   cursor: pointer;
 }
 .armed .seal:hover {
-  transform: scale(1.07);
+  transform: scale(1.08);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.6),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.5),
+    inset 0 3px 6px rgba(255, 255, 255, 0.35),
+    0 0 28px 4px rgba(139, 124, 246, 0.6);
 }
 .armed .seal:focus-visible {
-  outline: 2px solid #c4b5fd;
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 .armed .seal::after {
@@ -281,31 +360,31 @@
   inset: -2px;
   border-radius: 50%;
   pointer-events: none;
-  animation: sealRing 1.8s ease-out infinite;
+  animation: sealRing 1.9s ease-out infinite;
 }
 @keyframes sealRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(196, 181, 253, 0.5);
+    box-shadow: 0 0 0 0 rgba(139, 124, 246, 0.5);
   }
   70% {
-    box-shadow: 0 0 0 20px rgba(196, 181, 253, 0);
+    box-shadow: 0 0 0 22px rgba(139, 124, 246, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(196, 181, 253, 0);
+    box-shadow: 0 0 0 0 rgba(139, 124, 246, 0);
   }
 }
 
-/* "Click the seal to open" hint, shown only while armed */
+/* ── "Click the seal to open" hint — glass pill ──────────────────────────── */
 .hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(var(--body-h) + 26px);
+  bottom: calc(var(--body-h) + 30px);
   z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   pointer-events: none;
   opacity: 0;
   transform: translateY(10px);
@@ -318,21 +397,25 @@
   transform: translateY(0);
 }
 .hintText {
-  font-size: 15px;
-  letter-spacing: 0.05em;
-  color: #ece3ff;
-  background: rgba(46, 16, 101, 0.55);
-  border: 1px solid rgba(167, 139, 250, 0.32);
-  padding: 8px 18px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #d4cff0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 10px 20px;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
 }
 .hintArrow {
   font-size: 22px;
   line-height: 1;
-  color: #c4b5fd;
-  animation: bob 1.4s ease-in-out infinite;
+  color: var(--accent);
+  animation: bob 1.5s ease-in-out infinite;
 }
 @keyframes bob {
   0%,
@@ -344,86 +427,93 @@
   }
 }
 
-/* ── Letter content ──────────────────────────────────────────────────────── */
+/* ── Letter content (light type on glass) ────────────────────────────────── */
 .kicker {
-  margin: 0 0 18px;
+  margin: 0 0 24px;
   font-size: 12.5px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: #a9956f;
+  color: #8d87ad;
   font-weight: 600;
 }
 .kicker span {
-  color: #6d28d9;
+  background: linear-gradient(180deg, #d7d2f7, #8b7cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
 }
 
 .dearRow {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin-bottom: 16px;
-  font-size: 22px;
+  margin-bottom: 22px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 29px;
   font-style: italic;
-  color: #5b4a36;
+  color: #e7e4f4;
 }
 .dearInput {
   flex: 1 1 auto;
   min-width: 0;
   font: inherit;
-  color: #2a1d0c;
+  color: #ffffff;
   background: transparent;
   border: none;
-  border-bottom: 1.5px solid #d8c4a0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
   outline: none;
-  padding: 0 2px 3px;
+  padding: 0 2px 4px;
   transition: border-color 0.2s ease;
 }
 .dearInput::placeholder {
-  color: #c4ad84;
+  color: #6f6a8c;
 }
 .dearInput:focus {
-  border-bottom-color: #7c3aed;
+  border-bottom-color: var(--accent);
 }
 
 .body p {
-  margin: 0 0 13px;
-  font-size: 15.5px;
-  line-height: 1.7;
-  color: #3a2c19;
+  margin: 0 0 15px;
+  font-size: 18.5px;
+  line-height: 1.68;
+  color: #c8c4da;
 }
 .body p:last-child {
   margin-bottom: 0;
 }
 .body em {
-  color: #5b21b6;
+  color: #b3a6fa;
   font-style: italic;
 }
 
 .signOff {
-  margin: 18px 0 3px;
-  font-size: 12.5px;
-  letter-spacing: 0.05em;
-  color: #8a7559;
+  margin: 26px 0 3px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #817ca0;
 }
 .signName {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
-  font-size: 32px;
+  font-size: 38px;
   line-height: 1.1;
-  color: #4c1d95;
+  color: #d6d0f7;
+  text-shadow: 0 2px 18px rgba(139, 124, 246, 0.35);
 }
 
 .rule {
   height: 1px;
-  margin: 18px 0 16px;
-  background: linear-gradient(90deg, transparent, #e6dcc8 20%, #e6dcc8 80%, transparent);
+  margin: 16px 0 14px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16) 22%, rgba(255, 255, 255, 0.16) 78%, transparent);
 }
 
 .actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
+  margin-top: 30px;
   opacity: 0;
   transform: translateY(6px);
   transition:
@@ -437,44 +527,50 @@
 
 .btn {
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 12px 28px;
+  padding: 14px 32px;
   border-radius: 999px;
   cursor: pointer;
   transition:
     transform 0.18s ease,
-    box-shadow 0.18s ease,
-    background 0.18s ease,
-    border-color 0.18s ease;
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 .btnGhost {
-  color: #6d28d9;
-  background: transparent;
-  border: 1px solid #e0d4f5;
+  color: #cbc6ea;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .btnGhost:hover {
-  background: #f5f1fd;
-  border-color: #b79df0;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 .btnPrimary {
-  color: #fbf7ff;
-  border: none;
-  background: linear-gradient(135deg, #5b21b6, #7c3aed);
-  box-shadow: 0 3px 16px rgba(124, 58, 237, 0.5);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(135deg, #6d5ef0 0%, #9b8bf8 100%);
+  box-shadow:
+    0 6px 22px rgba(124, 108, 240, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .btnPrimary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 7px 22px rgba(124, 58, 237, 0.62);
+  box-shadow:
+    0 12px 32px rgba(124, 108, 240, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .btn:focus-visible {
-  outline: 2px solid #7c3aed;
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-/* ── Reduced motion: present everything open, no flying parts ────────────── */
+/* ── Reduced motion ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .stage,
   .paper,
@@ -484,7 +580,10 @@
   }
   .leaning .leanWrap,
   .armed .seal::after,
-  .hintArrow {
+  .hintArrow,
+  .grain,
+  .orbA,
+  .orbB {
     animation: none;
   }
 }
