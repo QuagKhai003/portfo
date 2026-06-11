@@ -10,13 +10,14 @@
    ─────────────────────────────────────────────────────────────────────────── */
 
 .scene {
-  /* design size (scaled to viewport in JS). Tall body → chunky envelope ratio */
-  --ev-w: 840px;
-  --body-h: 450px; /* envelope pocket height (taller, less rectangular) */
-  --flap-h: 330px; /* how far the closed flap reaches down            */
-  --rise: 410px; /* visible letter window (the rest scrolls)         */
-  --tuck: 222px; /* how deep the letter's bottom tucks into pocket  */
-  --paper-inset: 30px; /* letter is a little narrower than the envelope   */
+  /* design size (scaled to viewport in JS). Wide + landscape so width binds
+     and the envelope fills ~70% of the frame; the letter scrolls inside. */
+  --ev-w: 1100px;
+  --body-h: 480px; /* envelope pocket height                          */
+  --flap-h: 350px; /* how far the closed flap reaches down            */
+  --rise: 360px; /* visible letter window (the rest scrolls)         */
+  --tuck: 230px; /* how deep the letter's bottom tucks into pocket  */
+  --paper-inset: 36px; /* letter is a little narrower than the envelope   */
 
   --accent: #8b7cf6;
   --hairline: rgba(255, 255, 255, 0.14);
@@ -243,9 +244,13 @@
      big bottom padding keeps the buttons above the V edge when scrolled. */
   bottom: 0;
   overflow-y: auto;
-  padding: 42px 60px 104px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  padding: 50px 110px 96px;
+  /* hide the scrollbar — the letter still scrolls, just no visible bar */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.paperScroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* ── Pocket front — graphite glass with a crisp lit chevron edge ─────────── */
@@ -302,10 +307,10 @@
 .seal {
   position: absolute;
   left: 50%;
-  bottom: 26px;
-  width: 70px;
-  height: 70px;
-  margin-left: -35px;
+  bottom: 30px;
+  width: 80px;
+  height: 80px;
+  margin-left: -40px;
   padding: 0;
   appearance: none;
   -webkit-appearance: none;
@@ -329,7 +334,7 @@
 .sealMark {
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
-  font-size: 30px;
+  font-size: 34px;
   line-height: 1;
   background: linear-gradient(180deg, #ffffff, #b9b1e6);
   -webkit-background-clip: text;
@@ -429,8 +434,8 @@
 
 /* ── Letter content (light type on glass) ────────────────────────────────── */
 .kicker {
-  margin: 0 0 24px;
-  font-size: 12.5px;
+  margin: 0 0 26px;
+  font-size: 14px;
   letter-spacing: 0.34em;
   text-transform: uppercase;
   color: #8d87ad;
@@ -448,9 +453,9 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 29px;
+  font-size: 33px;
   font-style: italic;
   color: #e7e4f4;
 }
@@ -474,9 +479,9 @@
 }
 
 .body p {
-  margin: 0 0 15px;
-  font-size: 18.5px;
-  line-height: 1.68;
+  margin: 0 0 17px;
+  font-size: 20.5px;
+  line-height: 1.72;
   color: #c8c4da;
 }
 .body p:last-child {
@@ -488,8 +493,8 @@
 }
 
 .signOff {
-  margin: 26px 0 3px;
-  font-size: 13px;
+  margin: 28px 0 3px;
+  font-size: 14px;
   letter-spacing: 0.06em;
   color: #817ca0;
 }
@@ -497,7 +502,7 @@
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
-  font-size: 38px;
+  font-size: 44px;
   line-height: 1.1;
   color: #d6d0f7;
   text-shadow: 0 2px 18px rgba(139, 124, 246, 0.35);
@@ -527,11 +532,11 @@
 
 .btn {
   font: inherit;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 14px 32px;
+  padding: 15px 36px;
   border-radius: 999px;
   cursor: pointer;
   transition:

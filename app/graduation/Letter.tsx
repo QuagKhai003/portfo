@@ -17,19 +17,25 @@ type LetterProps = {
  * Graduation-specific, so it lives in the route folder rather than components/ui.
  *
  * Everything (body, sign-off, buttons) scrolls as one letter — the controls are
- * revealed when you scroll to the end. A fixed fade at the card's bottom dissolves
- * the text into the envelope's V so nothing cuts off hard.
+ * revealed when you scroll to the end, where the envelope's V genuinely clips it.
  */
 export default function Letter({ name, onName, active, onReplay, onNext }: LetterProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (active) inputRef.current?.focus({ preventScroll: true })
   }, [active])
 
+  // When the letter closes (e.g. on Replay), scroll back to the top so it
+  // re-opens at the beginning instead of wherever it was left.
+  useEffect(() => {
+    if (!active && scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [active])
+
   return (
     <div className={styles.paper}>
-      <div className={styles.paperScroll}>
+      <div className={styles.paperScroll} ref={scrollRef}>
         <p className={styles.kicker}>
           Class of <span>2026</span> &middot; A letter for you
         </p>

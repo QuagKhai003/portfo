@@ -8,8 +8,8 @@ import styles from './graduation.module.css'
 const cx = (...c: Array<string | false | undefined>) => c.filter(Boolean).join(' ')
 
 // Design size (unscaled). The whole stage is scaled to the viewport in fit().
-const DESIGN_W = 840
-const DESIGN_H = 860 // body (450) + rise (410)
+const DESIGN_W = 1100
+const DESIGN_H = 840 // body (480) + rise (360)
 
 export default function GraduationClient() {
   // Independent animation flags — each drives one CSS class so the flap and the
@@ -88,7 +88,7 @@ export default function GraduationClient() {
   // height still fits), recomputed on resize.
   useEffect(() => {
     const fit = () => {
-      const s = Math.min((window.innerWidth * 0.9) / DESIGN_W, (window.innerHeight * 0.96) / DESIGN_H)
+      const s = Math.min((window.innerWidth * 0.72) / DESIGN_W, (window.innerHeight * 0.94) / DESIGN_H)
       setScale(Math.max(0.4, Math.min(s, 2)))
     }
     fit()
