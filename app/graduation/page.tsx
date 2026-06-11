@@ -1,9 +1,5 @@
-const GraduationPage = () => {
-  return (
-    <div>
-      <p>This is graduation website</p>
-    </div>
-  )
-}
+import GraduationClient from './GraduationClient'
 
-export default GraduationPage
+export default function GraduationPage() {
+  return <GraduationClient />
+}
