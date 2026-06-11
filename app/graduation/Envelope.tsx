@@ -36,8 +36,11 @@ export default function Envelope({ children, armed, onSeal }: EnvelopeProps) {
       {/* clean triangular front panel that tucks the letter in */}
       <div className={styles.pocketFront} aria-hidden="true" />
 
-      {/* hinged flap with the clickable wax seal */}
+      {/* hinged flap — outer face keeps the original design (with seal); the
+          inner face matches the pocket inside (and the seal hides when open) */}
       <div className={styles.flap}>
+        <div className={styles.flapFront} aria-hidden="true" />
+        <div className={styles.flapBack} aria-hidden="true" />
         <button
           type="button"
           className={styles.seal}

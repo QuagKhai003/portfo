@@ -158,7 +158,7 @@
   bottom: 0;
   height: var(--body-h);
   z-index: 1;
-  border-radius: 7px 7px 20px 20px;
+  border-radius: 16px 16px 20px 20px;
   background: linear-gradient(168deg, #2b2842 0%, #1a1729 100%);
   box-shadow:
     0 60px 120px rgba(8, 6, 20, 0.7),
@@ -186,9 +186,10 @@
   height: calc(var(--rise) + var(--tuck));
   z-index: 10;
   border-radius: 22px 22px 6px 6px;
-  /* frosted glass: top sheen over a deep translucent graphite. No side border
-     (it drew a grayish line down the edges) — the top sheen + lighter tone
-     against the envelope define the card. */
+  /* a faint light edge makes the card read as a 3D object popping out; it's
+     consistent now that the open flap behind it is dark like the void */
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  /* frosted glass: top sheen over a deep translucent graphite */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 16%),
     linear-gradient(168deg, rgba(42, 39, 62, 0.94) 0%, rgba(26, 24, 40, 0.96) 58%, rgba(20, 18, 32, 0.97) 100%);
@@ -248,7 +249,7 @@
   filter: drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.28));
 }
 
-/* ── Flap — graphite glass, lit top edge + diagonal sheen ────────────────── */
+/* ── Flap — single piece, coloured to match the pocket ───────────────────── */
 .flap {
   position: absolute;
   left: 0;
@@ -256,16 +257,7 @@
   bottom: calc(var(--body-h) - var(--flap-h));
   height: var(--flap-h);
   z-index: 30;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  /* only slightly lighter than the pocket; a soft shadow carries the depth */
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 7%),
-    linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.08) 50%, transparent 62%),
-    linear-gradient(172deg, #393655 0%, #2f2c48 46%, #25223a 100%);
-  /* one soft cast shadow onto the pocket + a faint lit edge */
-  filter:
-    drop-shadow(0 7px 13px rgba(0, 0, 0, 0.42))
-    drop-shadow(0 0 1px rgba(180, 170, 255, 0.35));
+  transform-style: preserve-3d; /* keep a real 3D context so the seal's backface hides */
   transform-origin: 50% 0%;
   transform: rotateX(0deg);
   transition: transform 0.9s cubic-bezier(0.5, 0.02, 0.27, 1);
@@ -276,6 +268,34 @@
 }
 .flapBehind .flap {
   z-index: 4;
+}
+
+/* rounded-triangle clip (tied to ev-w 1100 × flap-h 350) */
+.flapFront,
+.flapBack {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* OUTER face — shown when closed: the original lighter design + cast shadow */
+.flapFront {
+  clip-path: path("M28 0 L1072 0 Q1100 0 1076 15 L574 335 Q550 350 526 335 L24 15 Q0 0 28 0 Z");
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 7%),
+    linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.08) 50%, transparent 62%),
+    linear-gradient(172deg, #393655 0%, #2f2c48 46%, #25223a 100%);
+  filter:
+    drop-shadow(0 7px 13px rgba(0, 0, 0, 0.42))
+    drop-shadow(0 0 1px rgba(180, 170, 255, 0.3));
+}
+/* INNER face — shown when folded open: matches the pocket inside, no seal.
+   Its clip is the front's flipped vertically so that, with the face's own
+   rotateX(180), the open flap points the right way (apex up at the hinge). */
+.flapBack {
+  clip-path: path("M28 350 L1072 350 Q1100 350 1076 335 L574 15 Q550 0 526 15 L24 335 Q0 350 28 350 Z");
+  transform: rotateX(180deg);
+  background: linear-gradient(0deg, #262338 0%, #1a1728 100%);
 }
 
 /* ── Wax → glass seal: a brushed disc, clickable when armed ──────────────── */
@@ -292,6 +312,9 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
+  /* on the flap's outer face — hide it once the flap folds open (faces away) */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   background:
     radial-gradient(circle at 38% 28%, rgba(255, 255, 255, 0.5), transparent 34%),
     radial-gradient(circle at 50% 60%, #4a4768 0%, #2a2740 52%, #1a1828 100%);
