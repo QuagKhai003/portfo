@@ -158,12 +158,13 @@
   bottom: 0;
   height: var(--body-h);
   z-index: 1;
-  border-radius: 16px 16px 20px 20px;
+  /* sharp top corners so the flap's base tiles exactly with the envelope top */
+  border-radius: 0 0 20px 20px;
   background: linear-gradient(168deg, #2b2842 0%, #1a1729 100%);
   box-shadow:
     0 60px 120px rgba(8, 6, 20, 0.7),
     0 18px 50px rgba(0, 0, 0, 0.55),
-    inset 0 22px 34px -16px rgba(0, 0, 0, 0.8);
+    inset 0 16px 28px -14px rgba(0, 0, 0, 0.55);
 }
 
 /* Clips the letter so it only ever appears to rise out of the opening */
@@ -276,9 +277,11 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* OUTER face — shown when closed: the original lighter design + cast shadow */
+/* OUTER face — shown when closed: the original lighter design + cast shadow.
+   Base spans the full width with 16px corners (matching the envelope body) so
+   the hinge edge lines up with the pocket; only the apex point is rounded. */
 .flapFront {
-  clip-path: path("M28 0 L1072 0 Q1100 0 1076 15 L574 335 Q550 350 526 335 L24 15 Q0 0 28 0 Z");
+  clip-path: path("M0 0 L1100 0 L570 337 Q550 350 530 337 Z");
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 7%),
     linear-gradient(118deg, transparent 38%, rgba(255, 255, 255, 0.08) 50%, transparent 62%),
@@ -287,13 +290,12 @@
     drop-shadow(0 7px 13px rgba(0, 0, 0, 0.42))
     drop-shadow(0 0 1px rgba(180, 170, 255, 0.3));
 }
-/* INNER face — shown when folded open: matches the pocket inside, no seal.
-   Its clip is the front's flipped vertically so that, with the face's own
-   rotateX(180), the open flap points the right way (apex up at the hinge). */
+/* INNER face — shown when folded open: same colour as the pocket so they read
+   as one piece, no seal. Clip is the front's flipped vertically. */
 .flapBack {
-  clip-path: path("M28 350 L1072 350 Q1100 350 1076 335 L574 15 Q550 0 526 15 L24 335 Q0 350 28 350 Z");
+  clip-path: path("M0 350 L1100 350 L570 13 Q550 0 530 13 Z");
   transform: rotateX(180deg);
-  background: linear-gradient(0deg, #262338 0%, #1a1728 100%);
+  background: linear-gradient(0deg, #2b2842 0%, #1a1729 100%);
 }
 
 /* ── Wax → glass seal: a brushed disc, clickable when armed ──────────────── */
