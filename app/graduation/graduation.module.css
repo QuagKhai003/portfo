@@ -160,11 +160,13 @@
   z-index: 1;
   /* sharp top corners so the flap's base tiles exactly with the envelope top */
   border-radius: 0 0 20px 20px;
-  background: linear-gradient(168deg, #2b2842 0%, #1a1729 100%);
+  /* top colour (#2b2842) is identical to the flap lining at the hinge so the
+     two tile into one surface; darkens downward into the pocket. No inset top
+     shadow — it used to paint a dark band right under the hinge (a seam). */
+  background: linear-gradient(180deg, #2b2842 0%, #1a1729 100%);
   box-shadow:
     0 60px 120px rgba(8, 6, 20, 0.7),
-    0 18px 50px rgba(0, 0, 0, 0.55),
-    inset 0 16px 28px -14px rgba(0, 0, 0, 0.55);
+    0 18px 50px rgba(0, 0, 0, 0.55);
 }
 
 /* Clips the letter so it only ever appears to rise out of the opening */
@@ -295,7 +297,9 @@
 .flapBack {
   clip-path: path("M0 350 L1100 350 L570 13 Q550 0 530 13 Z");
   transform: rotateX(180deg);
-  background: linear-gradient(0deg, #2b2842 0%, #1a1729 100%);
+  /* flat, exactly the pocket-back's hinge colour — no tonal break across the
+     fold, so the open flap and the pocket read as one continuous surface */
+  background: #2b2842;
 }
 
 /* ── Wax → glass seal: a brushed disc, clickable when armed ──────────────── */
