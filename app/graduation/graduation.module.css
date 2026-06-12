@@ -163,8 +163,7 @@
   box-shadow:
     0 60px 120px rgba(8, 6, 20, 0.7),
     0 18px 50px rgba(0, 0, 0, 0.55),
-    inset 0 22px 34px -16px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    inset 0 22px 34px -16px rgba(0, 0, 0, 0.8);
 }
 
 /* Clips the letter so it only ever appears to rise out of the opening */
@@ -237,16 +236,15 @@
   height: var(--body-h);
   z-index: 20;
   pointer-events: none;
-  /* high corners hide the letter at the sides when sealed; deep central V is
-     the "mouth" the flap covers when closed and reveals when it lifts */
-  clip-path: polygon(0 2%, 50% 46%, 100% 2%, 100% 100%, 0 100%);
-  /* a touch darker than the flap — subtle separation, not high contrast */
+  /* corners reach the flap hinge (top) so the pocket meets the flap with no
+     gap; deep central V is the "mouth" the flap covers when closed */
+  clip-path: polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%);
+  /* same graphite as the flap lining so they read as one continuous piece */
   background:
-    radial-gradient(85% 62% at 50% 100%, rgba(124, 108, 240, 0.16), transparent 60%),
-    linear-gradient(168deg, #2c2944 0%, #1d1a2e00 56%, transparent 100%),
-    linear-gradient(#191628, #191628);
-  /* single crisp hairline catching the chevron edge */
-  filter: drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.28));
+    radial-gradient(85% 62% at 50% 100%, rgba(124, 108, 240, 0.14), transparent 60%),
+    linear-gradient(168deg, #2a2742 0%, #1d1a2e00 56%, transparent 100%),
+    linear-gradient(#1a1728, #1a1728);
+  /* no lit edge at the top — it would read as a seam between flap and pocket */
 }
 
 /* ── Flap — single piece, coloured to match the pocket ───────────────────── */
