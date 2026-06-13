@@ -16,10 +16,11 @@ export default function GraduationClient() {
   // letter are never coupled (the replay close can sequence them in reverse).
   const [flapOpen, setFlapOpen] = useState(false)
   const [letterOut, setLetterOut] = useState(false)
-  const [flapBehind, setFlapBehind] = useState(false)
   const [leaning, setLeaning] = useState(false)
   const [entered, setEntered] = useState(false)
   const [armed, setArmed] = useState(false) // sealed + waiting for a click on the seal
+
+  const [closing, setClosing] = useState(false)
 
   const [name, setName] = useState('')
   const [scale, setScale] = useState(1)
@@ -40,9 +41,10 @@ export default function GraduationClient() {
       setFlapOpen(true)
       setLeaning(true)
     })
-    at(start + 440, () => setFlapBehind(true)) // just past vertical → tuck behind
-    at(start + 1150, () => setLeaning(false)) // lean animation (1.1s) done
-    at(start + 1340, () => setLetterOut(true)) // NOW the letter rises out
+    at(start + 1340, () => {
+      setLetterOut(true)
+      setLeaning(false)
+    })
   }
 
   // Initial (refresh / redirect): start sealed, then auto-run the open sequence.
@@ -50,9 +52,9 @@ export default function GraduationClient() {
     clearTimers()
     setFlapOpen(false)
     setLetterOut(false)
-    setFlapBehind(false)
     setLeaning(false)
     setArmed(false)
+    setClosing(false)
     at(40, () => setEntered(true))
     runOpen(820)
   }
@@ -63,11 +65,15 @@ export default function GraduationClient() {
     clearTimers()
     setArmed(false)
     setLetterOut(false) // letter sinks back into the envelope (flap still open)
-    at(900, () => {
+    setLeaning(false)
+    at(1400, () => {
+      setClosing(true) // start closing transition once letter is fully in
       setFlapOpen(false) // once the letter is in, the flap closes over it
-      setFlapBehind(false)
     })
-    at(1850, () => setArmed(true)) // flap shut → arm the seal + show the hint
+    at(2500, () => {
+      setClosing(false) // closing finished
+      setArmed(true) // flap shut → arm the seal + show the hint
+    })
   }
 
   // Clicking the sealed envelope's wax seal opens it.
@@ -75,6 +81,7 @@ export default function GraduationClient() {
     if (!armed) return
     clearTimers()
     setArmed(false)
+    setClosing(false)
     runOpen(80)
   }
 
@@ -103,9 +110,9 @@ export default function GraduationClient() {
         entered && styles.entered,
         flapOpen && styles.flapOpen,
         letterOut && styles.letterOut,
-        flapBehind && styles.flapBehind,
         leaning && styles.leaning,
-        armed && styles.armed
+        armed && styles.armed,
+        closing && styles.closing
       )}
     >
       <div className={cx(styles.orb, styles.orbA)} aria-hidden="true" />

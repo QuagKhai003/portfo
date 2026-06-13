@@ -27,11 +27,23 @@ export default function Letter({ name, onName, active, onReplay, onNext }: Lette
     if (active) inputRef.current?.focus({ preventScroll: true })
   }, [active])
 
-  // When the letter closes (e.g. on Replay), scroll back to the top so it
-  // re-opens at the beginning instead of wherever it was left.
+  // Safety fallback: ensure scroll is at the top when the letter is closed
   useEffect(() => {
-    if (!active && scrollRef.current) scrollRef.current.scrollTop = 0
+    if (!active && scrollRef.current) {
+      scrollRef.current.scrollTop = 0
+    }
   }, [active])
+
+  const handleReplay = () => {
+    if (scrollRef.current && scrollRef.current.scrollTop > 1) {
+      scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+      // Wait 600ms for the smooth scroll to complete before starting the sink transition
+      setTimeout(onReplay, 600)
+    } else {
+      // If already at the top, start the sink transition immediately
+      onReplay()
+    }
+  }
 
   return (
     <div className={styles.paper}>
@@ -79,7 +91,7 @@ export default function Letter({ name, onName, active, onReplay, onNext }: Lette
           <button
             type="button"
             className={`${styles.btn} ${styles.btnGhost}`}
-            onClick={onReplay}
+            onClick={handleReplay}
             tabIndex={active ? 0 : -1}
           >
             Replay

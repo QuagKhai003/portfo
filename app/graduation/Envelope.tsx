@@ -36,23 +36,45 @@ export default function Envelope({ children, armed, onSeal }: EnvelopeProps) {
       {/* clean triangular front panel that tucks the letter in */}
       <div className={styles.pocketFront} aria-hidden="true" />
 
-      {/* hinged flap — outer face keeps the original design (with seal); the
-          inner face matches the pocket inside (and the seal hides when open) */}
+      {/* hardware-accelerated soft shadow for the closed flap */}
+      <div className={styles.flapShadow} aria-hidden="true" />
+
+
+
+      {/* hinged flap segmented into 5 nested sections for a realistic 3D curling/rolling paper animation */}
       <div className={styles.flap}>
-        <div className={styles.flapFront} aria-hidden="true" />
-        <div className={styles.flapBack} aria-hidden="true" />
-        <button
-          type="button"
-          className={styles.seal}
-          onClick={onSeal}
-          disabled={!armed}
-          tabIndex={armed ? 0 : -1}
-          aria-label="Open the envelope"
-        >
-          <span className={styles.sealMark} aria-hidden="true">
-            K
-          </span>
-        </button>
+        <div className={styles.seg1}>
+          <div className={styles.seg1Front} aria-hidden="true" />
+          <div className={styles.seg1Back} aria-hidden="true" />
+          <div className={styles.seg2}>
+            <div className={styles.seg2Front} aria-hidden="true" />
+            <div className={styles.seg2Back} aria-hidden="true" />
+            <div className={styles.seg3}>
+              <div className={styles.seg3Front} aria-hidden="true" />
+              <div className={styles.seg3Back} aria-hidden="true" />
+              <div className={styles.seg4}>
+                <div className={styles.seg4Front} aria-hidden="true" />
+                <div className={styles.seg4Back} aria-hidden="true" />
+                <div className={styles.seg5}>
+                  <div className={styles.seg5Front} aria-hidden="true" />
+                  <button
+                    type="button"
+                    className={styles.seal}
+                    onClick={onSeal}
+                    disabled={!armed}
+                    tabIndex={armed ? 0 : -1}
+                    aria-label="Open the envelope"
+                  >
+                    <span className={styles.sealMark} aria-hidden="true">
+                      K
+                    </span>
+                  </button>
+                  <div className={styles.seg5Back} aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* instruction shown only while waiting for the click */}
