@@ -85,14 +85,15 @@ export default function CinematicEnvelope({
     const flapRightLen = flapRightPath.getTotalLength() // ~441px
 
     // Initial setup
-    gsap.set([flapRoot, flapSeg2, flapSeg3, flapSeg4], {
-      rotateX: 0,
-    })
+    gsap.set(flapRoot, { rotateX: 0 })
+    gsap.set([flapSeg2, flapSeg3, flapSeg4], { rotateX: 0 })
 
+    // Letter starts resting completely hidden inside the pocket
     gsap.set(letter, {
       y: 0,
       z: 2,
       scale: 1,
+      opacity: 0,
       className: `-=${styles.letterElevated}`,
     })
 
@@ -119,7 +120,6 @@ export default function CinematicEnvelope({
         onUpdate: () => {
           const dist = outerProgress.value * outerLen
           const pt = outerPath.getPointAtLength(dist)
-          // Move the natural light source behind the envelope
           gsap.set(orb1, { x: pt.x, y: pt.y })
         },
       },
@@ -144,9 +144,7 @@ export default function CinematicEnvelope({
           const ptL = flapLeftPath.getPointAtLength(distLeft)
           const ptR = flapRightPath.getPointAtLength(distRight)
 
-          // Light source 1 moves along right flap edge
           gsap.set(orb1, { x: ptR.x, y: ptR.y })
-          // Light source 2 moves along left flap edge
           gsap.set(orb2, { x: ptL.x, y: ptL.y })
         },
       },
@@ -154,7 +152,6 @@ export default function CinematicEnvelope({
     )
 
     // ── Phase 3: Both Light Sources Merge at Wax Seal -> Entire Envelope Illuminates ──
-    // Merge at seal apex (370, 240)
     tl.to(
       [orb1, orb2],
       {
@@ -194,8 +191,8 @@ export default function CinematicEnvelope({
       '>'
     )
 
-    // ── Phase 4: Organic Paper Curling Flap Opening ──
-    // A natural beat of 0.3s after full illumination before lifting the flap
+    // ── Phase 4: Organic Paper Curling Flap Opening (Uốn lượn mở ra) ──
+    // Root rotates forward 180deg over top hinge
     tl.to(
       flapRoot,
       {
@@ -203,18 +200,18 @@ export default function CinematicEnvelope({
         duration: 1.6,
         ease: 'power2.inOut',
       },
-      '+=0.3'
+      '+=0.2'
     )
 
-    // Nested segments curling forward then relaxing
+    // Segments curl forward during the roll, then unroll flat behind
     tl.to(
       flapSeg2,
       {
-        rotateX: 18,
-        duration: 0.65,
+        rotateX: -14,
+        duration: 0.6,
         ease: 'power1.out',
       },
-      '<+=0.1'
+      '<+=0.15'
     )
     tl.to(
       flapSeg2,
@@ -229,8 +226,8 @@ export default function CinematicEnvelope({
     tl.to(
       flapSeg3,
       {
-        rotateX: 24,
-        duration: 0.65,
+        rotateX: -20,
+        duration: 0.6,
         ease: 'power1.out',
       },
       '<-=0.85'
@@ -248,8 +245,8 @@ export default function CinematicEnvelope({
     tl.to(
       flapSeg4,
       {
-        rotateX: 30,
-        duration: 0.65,
+        rotateX: -26,
+        duration: 0.6,
         ease: 'power1.out',
       },
       '<-=0.85'
@@ -264,28 +261,44 @@ export default function CinematicEnvelope({
       '>'
     )
 
-    // ── Phase 5: Letter Slides Up (Strictly after flap has opened) ──
+    // Reveal letter inside the pocket as the flap opens
     tl.to(
       letter,
       {
-        y: -220,
+        opacity: 1,
+        duration: 0.5,
+        ease: 'power1.in',
+      },
+      '<-=0.9'
+    )
+
+    // ── Phase 5: Letter Flies UP Out of Screen, then Slides DOWN in Front ──
+    // 5A: Bay lên trên ra khỏi màn hình (flies straight up off-screen)
+    tl.to(
+      letter,
+      {
+        y: -1100,
+        z: 40,
+        duration: 0.95,
+        ease: 'power2.in',
+      },
+      '+=0.25'
+    )
+
+    // 5B: Switch to front layer & activate drop shadow
+    tl.set(letter, {
+      z: 110,
+      className: `+=${styles.letterElevated}`,
+    })
+
+    // 5C: Slide DOWN from above (đè lên phía trước phong bì như parallax composition)
+    tl.to(
+      letter,
+      {
+        y: -30,
+        scale: 1.03,
         duration: 1.25,
-        ease: 'power2.out',
-      },
-      '+=0.15'
-    )
-
-    // ── Phase 6: Letter 3D Forward Elevation ──
-    tl.to(
-      letter,
-      {
-        z: 85,
-        scale: 1.02,
-        duration: 0.85,
-        ease: 'back.out(1.3)',
-        onStart: () => {
-          letter.classList.add(styles.letterElevated)
-        },
+        ease: 'power3.out',
         onComplete: () => {
           setIsActive(true)
         },
@@ -317,22 +330,22 @@ export default function CinematicEnvelope({
 
     setIsActive(false)
 
-    // 1. Lower letter elevation
+    // 1. Fly letter up off-screen
     tl.to(letterRef.current, {
-      z: 2,
-      scale: 1,
-      duration: 0.5,
+      y: -1100,
+      duration: 0.6,
       ease: 'power2.in',
       onStart: () => {
         letterRef.current?.classList.remove(styles.letterElevated)
       },
     })
 
-    // 2. Slide letter back into pocket
-    tl.to(letterRef.current, {
+    // 2. Return letter inside pocket (invisible)
+    tl.set(letterRef.current, {
       y: 0,
-      duration: 0.8,
-      ease: 'power2.inOut',
+      z: 2,
+      scale: 1,
+      opacity: 0,
     })
 
     // 3. Roll flap shut
@@ -374,7 +387,7 @@ export default function CinematicEnvelope({
           <div className={styles.envelopeCavity} />
         </div>
 
-        {/* 3D Letter Card */}
+        {/* 3D Letter Card (Resting inside cavity, flies up then slides down in front) */}
         <div ref={letterRef} className={styles.letterCard}>
           <CinematicLetter
             name={name}
@@ -390,25 +403,25 @@ export default function CinematicEnvelope({
 
         {/* ── Multi-Segment 3D Flap (Organic Paper Curling Physics) ── */}
         <div ref={flapRootRef} className={styles.flapHingeRoot}>
-          {/* Segment 1: Root */}
-          <div className={`${styles.flapSeg1} ${styles.seg1Clip}`}>
-            <div className={styles.segFaceFront} />
-            <div className={styles.segFaceBack} />
+          {/* Segment 1 */}
+          <div className={styles.seg1}>
+            <div className={styles.seg1Front} />
+            <div className={styles.seg1Back} />
 
             {/* Segment 2 */}
-            <div ref={flapSeg2Ref} className={`${styles.flapSeg2} ${styles.seg2Clip}`}>
-              <div className={styles.segFaceFront} />
-              <div className={styles.segFaceBack} />
+            <div ref={flapSeg2Ref} className={styles.seg2}>
+              <div className={styles.seg2Front} />
+              <div className={styles.seg2Back} />
 
               {/* Segment 3 */}
-              <div ref={flapSeg3Ref} className={`${styles.flapSeg3} ${styles.seg3Clip}`}>
-                <div className={styles.segFaceFront} />
-                <div className={styles.segFaceBack} />
+              <div ref={flapSeg3Ref} className={styles.seg3}>
+                <div className={styles.seg3Front} />
+                <div className={styles.seg3Back} />
 
                 {/* Segment 4: Tip with Wax Seal */}
-                <div ref={flapSeg4Ref} className={`${styles.flapSeg4} ${styles.seg4Clip}`}>
-                  <div className={styles.segFaceFront} />
-                  <div className={styles.segFaceBack} />
+                <div ref={flapSeg4Ref} className={styles.seg4}>
+                  <div className={styles.seg4Front} />
+                  <div className={styles.seg4Back} />
 
                   {/* Wax Seal at Flap Apex */}
                   <div
