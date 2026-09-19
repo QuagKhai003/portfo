@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   Cinematic 3D Envelope Experience
-   Aesthetic: Luxury Obsidian & Champagne Gold, Backlit Rim Lighting, Deep Space Void
+   Cinematic 3D Envelope Experience — Refined
+   Aesthetic: Luxury Obsidian & Champagne Gold, Organic Paper Physics, True Backlit Rim Bleed
    ─────────────────────────────────────────────────────────────────────────── */
 
 .container {
@@ -96,21 +96,62 @@
   will-change: transform;
 }
 
-/* Backlight Aura (Light shining from behind the envelope) */
-.backlightAura {
+/* Entire Envelope body stays dark during the soft light phase, then illuminates */
+.envelopeContainer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  opacity: 0.15;
+  filter: brightness(0.25);
+  transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), filter 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.illuminated .envelopeContainer {
+  opacity: 1;
+  filter: brightness(1);
+}
+
+/* ── Moving Backlight Orbs (Positioned behind envelope at translateZ(-15px)) ── */
+.backlightLayer {
   position: absolute;
-  inset: -40px;
-  border-radius: 28px;
-  background: radial-gradient(ellipse at center, rgba(234, 179, 8, 0.28) 0%, rgba(168, 85, 247, 0.15) 40%, transparent 70%);
-  filter: blur(45px);
+  inset: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  transform: translateZ(-15px);
+  z-index: 2;
+}
+
+.backlightOrb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(255, 245, 200, 0.95) 0%, rgba(234, 179, 8, 0.6) 35%, rgba(168, 85, 247, 0.25) 65%, transparent 80%);
+  filter: blur(30px);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Ambient backlight glow expanding after seal collision */
+.ambientBacklight {
+  position: absolute;
+  inset: -50px;
+  border-radius: 36px;
+  background: radial-gradient(ellipse at center, rgba(234, 179, 8, 0.25) 0%, rgba(168, 85, 247, 0.12) 45%, transparent 75%);
+  filter: blur(55px);
   opacity: 0;
   transform: translateZ(-20px);
   pointer-events: none;
   transition: opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1);
-  z-index: 0;
+  z-index: 1;
 }
 
-.illuminated .backlightAura {
+.illuminated .ambientBacklight {
   opacity: 1;
 }
 
@@ -159,22 +200,6 @@
   z-index: 6;
 }
 
-/* Dynamic Spotlight Reveal Layer (Follows the light beam to illuminate edges) */
-.spotlightReveal {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  pointer-events: none;
-  z-index: 8;
-  opacity: 0;
-  background: linear-gradient(170deg, #282442 0%, #19162c 60%, #0f0d1a 100%);
-  border: 1.5px solid rgba(245, 215, 110, 0.6);
-  box-shadow: 0 0 25px rgba(234, 179, 8, 0.25);
-  mask-repeat: no-repeat;
-  -webkit-mask-repeat: no-repeat;
-  transition: opacity 0.4s ease;
-}
-
 /* Pocket Front (Classic folded envelope look with V-mouth and subtle side folds) */
 .pocketFront {
   position: absolute;
@@ -192,7 +217,6 @@
   border-bottom-right-radius: 14px;
 }
 
-/* Envelope Crease Details (Classic envelope triangular folds) */
 .pocketFront::before {
   content: '';
   position: absolute;
@@ -209,8 +233,11 @@
   background: linear-gradient(-90deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
 }
 
-/* Flap Assembly (3D Folded Top) */
-.flapAssembly {
+/* ───────────────────────────────────────────────────────────────────────────
+   Multi-Segment 3D Flap (Organic Paper Curling Physics)
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.flapHingeRoot {
   position: absolute;
   top: 0;
   left: 0;
@@ -222,49 +249,93 @@
   will-change: transform;
 }
 
-/* Flap Front (Visible when closed) */
-.flapFront {
+/* Segment 1: Root segment (0px to 60px) */
+.flapSeg1 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Segment 2: (60px to 120px) */
+.flapSeg2 {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Segment 3: (120px to 180px) */
+.flapSeg3 {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Segment 4: Tip section (180px to 240px) */
+.flapSeg4 {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Triangle visual faces attached to each segment for organic paper curvature */
+.segFaceFront {
   position: absolute;
   inset: 0;
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: linear-gradient(180deg, #211e38 0%, #151326 65%, #0d0c18 100%);
+  background: linear-gradient(180deg, #221f3a 0%, #171528 70%, #0f0e1b 100%);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
 }
 
-.flapFront::before {
-  content: '';
+.segFaceBack {
   position: absolute;
   inset: 0;
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, transparent 45%, rgba(212, 175, 55, 0.06) 100%);
-}
-
-/* Flap Back (Visible when open, rests behind the envelope) */
-.flapBack {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
   background: linear-gradient(0deg, #151325 0%, #0e0d19 70%, #080710 100%);
   transform: rotateX(180deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+/* Flap overall clip for each segment level */
+.seg1Clip {
+  clip-path: polygon(0% 0%, 100% 0%, 87.5% 100%, 12.5% 100%);
   border-top-left-radius: 14px;
   border-top-right-radius: 14px;
 }
 
-.flapBack::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: radial-gradient(circle at 50% 85%, rgba(212, 175, 55, 0.1) 0%, transparent 65%);
+.seg2Clip {
+  clip-path: polygon(12.5% 0%, 87.5% 0%, 75% 100%, 25% 100%);
 }
 
-/* Wax Seal at the flap apex */
+.seg3Clip {
+  clip-path: polygon(25% 0%, 75% 0%, 62.5% 100%, 37.5% 100%);
+}
+
+.seg4Clip {
+  clip-path: polygon(37.5% 0%, 62.5% 0%, 50% 100%);
+}
+
+/* Wax Seal at the flap apex (tip of seg 4) */
 .waxSeal {
   position: absolute;
   bottom: 0;
@@ -313,17 +384,17 @@
   bottom: 0;
   left: 50%;
   transform: translate(-50%, 50%) scale(0);
-  width: 240px;
-  height: 240px;
+  width: 260px;
+  height: 260px;
   border-radius: 50%;
   background: radial-gradient(circle at center, rgba(255, 245, 200, 1) 0%, rgba(234, 179, 8, 0.8) 25%, rgba(168, 85, 247, 0.35) 55%, transparent 75%);
-  filter: blur(10px);
+  filter: blur(12px);
   pointer-events: none;
   z-index: 65;
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Letter Card & Elevation (Strict Separation of Z-Index & Motion)
+   Letter Card & Elevation
    ─────────────────────────────────────────────────────────────────────────── */
 
 .letterCard {
@@ -347,7 +418,6 @@
   transition: border-color 0.8s ease, box-shadow 0.8s ease;
 }
 
-/* Elevated Letter State — Hovers gracefully above the envelope */
 .letterElevated {
   z-index: 75 !important;
   border-color: rgba(212, 175, 55, 0.4);
@@ -359,7 +429,6 @@
     inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
-/* Inner content of the letter */
 .letterContent {
   position: relative;
   width: 100%;
@@ -371,7 +440,6 @@
   box-sizing: border-box;
 }
 
-/* Letter Header */
 .letterHeader {
   display: flex;
   align-items: center;
@@ -409,7 +477,6 @@
   border-radius: 4px;
 }
 
-/* Recipient Row */
 .dearRow {
   display: flex;
   align-items: baseline;
@@ -445,7 +512,6 @@
   font-weight: 400;
 }
 
-/* Letter Body */
 .letterBody {
   font-size: 14.5px;
   line-height: 1.65;
@@ -467,7 +533,6 @@
   font-weight: 500;
 }
 
-/* Sign-off */
 .signOffRow {
   display: flex;
   align-items: flex-end;
@@ -499,7 +564,6 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* Actions */
 .actionGroup {
   display: flex;
   align-items: center;
