@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   Cinematic 3D Envelope Experience — Refined
-   Aesthetic: Luxury Obsidian & Champagne Gold, Organic Paper Physics, True Backlit Rim Bleed
+   Cinematic 3D Envelope Experience — Natural Light Source
+   Aesthetic: Pure Natural Backlight Spill, Zero Artificial Borders, Organic Paper Physics
    ─────────────────────────────────────────────────────────────────────────── */
 
 .container {
@@ -96,15 +96,15 @@
   will-change: transform;
 }
 
-/* Entire Envelope body stays dark during the soft light phase, then illuminates */
+/* Entire Envelope body stays dark during the light travel, then illuminates naturally */
 .envelopeContainer {
   position: relative;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  opacity: 0.15;
-  filter: brightness(0.25);
-  transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), filter 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 0.12;
+  filter: brightness(0.2);
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1), filter 1.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .illuminated .envelopeContainer {
@@ -112,58 +112,47 @@
   filter: brightness(1);
 }
 
-/* ── Moving Backlight Orbs (Positioned behind envelope at translateZ(-15px)) ── */
+/* ── Moving Natural Light Sources (Behind envelope at translateZ(-25px)) ── */
 .backlightLayer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   transform-style: preserve-3d;
-  transform: translateZ(-15px);
+  transform: translateZ(-25px);
   z-index: 2;
 }
 
-.backlightOrb {
+.naturalLightSource {
   position: absolute;
   top: 0;
   left: 0;
-  width: 280px;
-  height: 280px;
+  width: 340px;
+  height: 340px;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle at center, rgba(255, 245, 200, 0.95) 0%, rgba(234, 179, 8, 0.6) 35%, rgba(168, 85, 247, 0.25) 65%, transparent 80%);
-  filter: blur(30px);
+  background: radial-gradient(circle at center, rgba(255, 248, 220, 0.95) 0%, rgba(245, 195, 95, 0.5) 28%, rgba(168, 110, 255, 0.15) 55%, transparent 75%);
+  filter: blur(42px);
   transform: translate(-50%, -50%);
   opacity: 0;
   will-change: transform, opacity;
 }
 
-/* Ambient backlight glow expanding after seal collision */
+/* Ambient backlight flood expanding when the whole envelope illuminates */
 .ambientBacklight {
   position: absolute;
-  inset: -50px;
+  inset: -60px;
   border-radius: 36px;
-  background: radial-gradient(ellipse at center, rgba(234, 179, 8, 0.25) 0%, rgba(168, 85, 247, 0.12) 45%, transparent 75%);
-  filter: blur(55px);
+  background: radial-gradient(ellipse at center, rgba(245, 195, 95, 0.26) 0%, rgba(168, 85, 247, 0.12) 45%, transparent 75%);
+  filter: blur(60px);
   opacity: 0;
   transform: translateZ(-20px);
   pointer-events: none;
-  transition: opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 2s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 1;
 }
 
 .illuminated .ambientBacklight {
   opacity: 1;
-}
-
-/* SVG Light Beam Container */
-.svgOverlay {
-  position: absolute;
-  inset: -40px;
-  width: calc(100% + 80px);
-  height: calc(100% + 80px);
-  pointer-events: none;
-  z-index: 60;
-  overflow: visible;
 }
 
 /* Envelope Back Wall (Interior Cavity & Structure) */
@@ -249,7 +238,6 @@
   will-change: transform;
 }
 
-/* Segment 1: Root segment (0px to 60px) */
 .flapSeg1 {
   position: absolute;
   top: 0;
@@ -261,7 +249,6 @@
   will-change: transform;
 }
 
-/* Segment 2: (60px to 120px) */
 .flapSeg2 {
   position: absolute;
   top: 60px;
@@ -273,7 +260,6 @@
   will-change: transform;
 }
 
-/* Segment 3: (120px to 180px) */
 .flapSeg3 {
   position: absolute;
   top: 60px;
@@ -285,7 +271,6 @@
   will-change: transform;
 }
 
-/* Segment 4: Tip section (180px to 240px) */
 .flapSeg4 {
   position: absolute;
   top: 60px;
@@ -297,7 +282,6 @@
   will-change: transform;
 }
 
-/* Triangle visual faces attached to each segment for organic paper curvature */
 .segFaceFront {
   position: absolute;
   inset: 0;
@@ -316,7 +300,6 @@
   -webkit-backface-visibility: hidden;
 }
 
-/* Flap overall clip for each segment level */
 .seg1Clip {
   clip-path: polygon(0% 0%, 100% 0%, 87.5% 100%, 12.5% 100%);
   border-top-left-radius: 14px;
@@ -335,7 +318,7 @@
   clip-path: polygon(37.5% 0%, 62.5% 0%, 50% 100%);
 }
 
-/* Wax Seal at the flap apex (tip of seg 4) */
+/* Wax Seal at the flap apex */
 .waxSeal {
   position: absolute;
   bottom: 0;
@@ -384,11 +367,11 @@
   bottom: 0;
   left: 50%;
   transform: translate(-50%, 50%) scale(0);
-  width: 260px;
-  height: 260px;
+  width: 280px;
+  height: 280px;
   border-radius: 50%;
-  background: radial-gradient(circle at center, rgba(255, 245, 200, 1) 0%, rgba(234, 179, 8, 0.8) 25%, rgba(168, 85, 247, 0.35) 55%, transparent 75%);
-  filter: blur(12px);
+  background: radial-gradient(circle at center, rgba(255, 245, 200, 1) 0%, rgba(245, 195, 95, 0.8) 25%, rgba(168, 85, 247, 0.35) 55%, transparent 75%);
+  filter: blur(14px);
   pointer-events: none;
   z-index: 65;
 }
