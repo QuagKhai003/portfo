@@ -22,9 +22,10 @@ export default function CinematicEnvelope({
   const envelopeRef = useRef<HTMLDivElement | null>(null)
   const letterRef = useRef<HTMLDivElement | null>(null)
   const flapRef = useRef<HTMLDivElement | null>(null)
-  const sealFlareRef = useRef<HTMLDivElement | null>(null)
+  const anamorphicFlareRef = useRef<HTMLDivElement | null>(null)
+  const chamferRef = useRef<HTMLDivElement | null>(null)
 
-  // Moving Organic Plasma Light Sources (Positioned strictly behind envelope at translateZ(-40px))
+  // Moving Studio Rim Lights (Strictly behind envelope at translateZ(-40px))
   const lightOrb1Ref = useRef<HTMLDivElement | null>(null)
   const lightOrb2Ref = useRef<HTMLDivElement | null>(null)
 
@@ -50,7 +51,8 @@ export default function CinematicEnvelope({
 
     const flap = flapRef.current
     const letter = letterRef.current
-    const sealFlare = sealFlareRef.current
+    const flare = anamorphicFlareRef.current
+    const chamfer = chamferRef.current
     const orb1 = lightOrb1Ref.current
     const orb2 = lightOrb2Ref.current
 
@@ -60,7 +62,8 @@ export default function CinematicEnvelope({
       !flapRightPath ||
       !flap ||
       !letter ||
-      !sealFlare ||
+      !flare ||
+      !chamfer ||
       !orb1 ||
       !orb2
     ) {
@@ -72,7 +75,7 @@ export default function CinematicEnvelope({
     const flapLeftLen = flapLeftPath.getTotalLength() // ~441px
     const flapRightLen = flapRightPath.getTotalLength() // ~441px
 
-    // Initial setup: Flap closed, Letter hidden inside pocket
+    // Initial setup
     gsap.set(flap, { rotateX: 0, scaleY: 1 })
 
     letter.classList.remove(styles.letterElevated)
@@ -83,7 +86,8 @@ export default function CinematicEnvelope({
       opacity: 0,
     })
 
-    gsap.set(sealFlare, { scale: 0, opacity: 0 })
+    gsap.set(flare, { scale: 0, opacity: 0 })
+    gsap.set(chamfer, { opacity: 0 })
     gsap.set([orb1, orb2], { opacity: 0, x: 0, y: 0 })
 
     const tl = gsap.timeline({
@@ -91,11 +95,12 @@ export default function CinematicEnvelope({
     })
     timelineRef.current = tl
 
-    // ── Phase 1: Organic Plasma Light Source Peeking Out From Behind Envelope (3/4 Perimeter) ──
+    // ── Phase 1: Apple Studio Rim Light Grazing the Contour (3/4 Perimeter) ──
     const outerProgress = { value: 0 }
 
-    // Light source fades in softly at top-left behind the envelope
+    // Studio light fades in at top-left behind the envelope
     tl.to(orb1, { opacity: 1, duration: 0.4 }, 0.1)
+    tl.to(chamfer, { opacity: 1, duration: 0.3 }, 0.1)
 
     tl.to(
       outerProgress,
@@ -106,14 +111,20 @@ export default function CinematicEnvelope({
         onUpdate: () => {
           const dist = outerProgress.value * outerLen
           const pt = outerPath.getPointAtLength(dist)
-          // Move the organic plasma wisp behind the envelope
+
+          // Move the studio softbox beam behind the envelope
           gsap.set(orb1, { x: pt.x, y: pt.y })
+
+          // Razor-sharp metallic chamfer glint tracks with the light
+          const mask = `radial-gradient(circle 130px at ${pt.x}px ${pt.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 50%, transparent 100%)`
+          chamfer.style.maskImage = mask
+          chamfer.style.webkitMaskImage = mask
         },
       },
       0.15
     )
 
-    // ── Phase 2: Light Wisp Splits & Peeks Behind Flap Edges ──
+    // ── Phase 2: Light Splits & Traces the Flap V-Chamfer ──
     const flapProgress = { value: 0 }
 
     tl.to(orb2, { opacity: 1, duration: 0.25 }, '>')
@@ -133,42 +144,56 @@ export default function CinematicEnvelope({
 
           gsap.set(orb1, { x: ptR.x, y: ptR.y })
           gsap.set(orb2, { x: ptL.x, y: ptL.y })
+
+          const mask = `radial-gradient(circle 120px at ${ptL.x}px ${ptL.y}px, rgba(0,0,0,1) 0%, transparent 100%), radial-gradient(circle 120px at ${ptR.x}px ${ptR.y}px, rgba(0,0,0,1) 0%, transparent 100%)`
+          chamfer.style.maskImage = mask
+          chamfer.style.webkitMaskImage = mask
         },
       },
       '<'
     )
 
-    // ── Phase 3: Both Wisps Merge at Wax Seal -> Entire Envelope Illuminates ──
+    // ── Phase 3: Convergence at Seal -> Anamorphic Flare & Studio Reveal ──
     tl.to(
       [orb1, orb2],
       {
         x: 370,
         y: 240,
         opacity: 0,
-        duration: 0.4,
+        duration: 0.35,
       },
       '>'
     )
 
     tl.to(
-      sealFlare,
+      chamfer,
       {
-        scale: 2.2,
-        opacity: 1,
+        opacity: 0,
         duration: 0.4,
+      },
+      '<'
+    )
+
+    // Anamorphic optical lens flare bloom
+    tl.to(
+      flare,
+      {
+        scale: 1.5,
+        opacity: 1,
+        duration: 0.45,
         ease: 'power3.out',
       },
       '<'
     )
 
-    // Trigger full scene & envelope illumination
+    // Power on full studio key lighting
     tl.add(() => {
       setIsIlluminated(true)
       onIlluminatedChange(true)
     }, '<+=0.1')
 
     tl.to(
-      sealFlare,
+      flare,
       {
         scale: 0,
         opacity: 0,
@@ -178,39 +203,38 @@ export default function CinematicEnvelope({
       '>'
     )
 
-    // ── Phase 4: Single Seamless Flap Unfolding (No Seams, Zero Fractures) ──
-    // Flap lifts forward 180deg over top hinge
+    // ── Phase 4: Apple Precision Flap Unfolding (Butter-Smooth 3D Rotation) ──
     tl.to(
       flap,
       {
         rotateX: 180,
-        duration: 1.5,
+        duration: 1.6,
         ease: 'power2.inOut',
       },
       '+=0.2'
     )
 
-    // Subtle paper flex during the lift
+    // Subtle paper flex
     tl.to(
       flap,
       {
         scaleY: 0.96,
-        duration: 0.6,
+        duration: 0.65,
         ease: 'power1.out',
       },
-      '<-=1.5'
+      '<-=1.6'
     )
     tl.to(
       flap,
       {
         scaleY: 1,
-        duration: 0.8,
+        duration: 0.85,
         ease: 'power1.inOut',
       },
       '>'
     )
 
-    // Reveal letter resting inside the pocket as the flap lifts
+    // Reveal letter resting inside the pocket
     tl.to(
       letter,
       {
@@ -221,32 +245,32 @@ export default function CinematicEnvelope({
       '<-=0.8'
     )
 
-    // ── Phase 5: Letter Emergence — Fly-Up & Slide-Down Parallax Composition ──
-    // 5A: Slides UP out of pocket, rising into the upper composition space
+    // ── Phase 5: Letter Emergence — Parallax Keynote Composition ──
+    // 5A: Slides UP gracefully out of pocket
     tl.to(
       letter,
       {
-        y: -400,
+        y: -380,
         z: 40,
-        duration: 0.85,
+        duration: 0.9,
         ease: 'power2.out',
       },
       '+=0.2'
     )
 
-    // 5B: Elevate to foremost layer & activate deep drop shadow
+    // 5B: Elevate to foremost layer & activate deep studio drop shadow
     tl.add(() => {
       letter.classList.add(styles.letterElevated)
     })
 
-    // 5C: Slides DOWN gracefully to hover right in front of the envelope
+    // 5C: Slides DOWN into camera view, hovering in front of the envelope
     tl.to(
       letter,
       {
         y: -30,
         z: 110,
         scale: 1.03,
-        duration: 1.0,
+        duration: 1.15,
         ease: 'power3.out',
         onComplete: () => {
           setIsActive(true)
@@ -316,80 +340,33 @@ export default function CinematicEnvelope({
       ref={envelopeRef}
       className={`${styles.envelope3D} ${isIlluminated ? styles.illuminated : ''}`}
     >
-      {/* ── Moving Organic Plasma Light Wisps (Strictly behind envelope at translateZ(-40px)) ── */}
+      {/* ── Apple Studio Rim Light (Strictly behind envelope at translateZ(-40px)) ── */}
       <div className={styles.backlightLayer}>
-        {/* Light Wisp 1: Organic asymmetrical plasma wisp */}
-        <div ref={lightOrb1Ref} className={styles.organicLightSource}>
-          <svg className={styles.plasmaSvg} viewBox="-150 -150 300 300">
-            <defs>
-              <filter id="plasmaFilter1" x="-50%" y="-50%" width="200%" height="200%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="turb" />
-                <feDisplacementMap in="SourceGraphic" in2="turb" scale="40" result="displaced" />
-                <feGaussianBlur in="displaced" stdDeviation="12" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="displaced" />
-                </feMerge>
-              </filter>
-              <radialGradient id="plasmaGrad1" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-                <stop offset="25%" stopColor="#fef08a" stopOpacity="0.9" />
-                <stop offset="55%" stopColor="#eab308" stopOpacity="0.6" />
-                <stop offset="85%" stopColor="#c084fc" stopOpacity="0.2" />
-                <stop offset="100%" stopColor="#7e22ce" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            {/* Irregular organic, non-circular shape */}
-            <path
-              d="M -50 -70 Q 20 -120 70 -50 Q 120 20 60 80 Q 0 120 -60 70 Q -120 10 -70 -40 Z"
-              fill="url(#plasmaGrad1)"
-              filter="url(#plasmaFilter1)"
-            />
-          </svg>
+        <div ref={lightOrb1Ref} className={styles.studioRimLight}>
+          <div className={styles.softboxAura} />
+          <div className={styles.softboxCore} />
         </div>
 
-        {/* Light Wisp 2: Secondary asymmetrical plasma wisp */}
-        <div ref={lightOrb2Ref} className={styles.organicLightSource}>
-          <svg className={styles.plasmaSvg} viewBox="-150 -150 300 300">
-            <defs>
-              <filter id="plasmaFilter2" x="-50%" y="-50%" width="200%" height="200%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" result="turb" />
-                <feDisplacementMap in="SourceGraphic" in2="turb" scale="42" result="displaced" />
-                <feGaussianBlur in="displaced" stdDeviation="12" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="displaced" />
-                </feMerge>
-              </filter>
-              <radialGradient id="plasmaGrad2" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-                <stop offset="30%" stopColor="#fde047" stopOpacity="0.9" />
-                <stop offset="60%" stopColor="#ca8a04" stopOpacity="0.55" />
-                <stop offset="88%" stopColor="#a855f7" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#581c87" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            {/* Differently shaped organic, non-circular plasma path */}
-            <path
-              d="M -60 -40 Q 0 -110 80 -60 Q 110 30 50 90 Q -20 115 -80 60 Q -115 -10 -50 -60 Z"
-              fill="url(#plasmaGrad2)"
-              filter="url(#plasmaFilter2)"
-            />
-          </svg>
+        <div ref={lightOrb2Ref} className={styles.studioRimLight}>
+          <div className={styles.softboxAura} />
+          <div className={styles.softboxCore} />
         </div>
       </div>
 
-      {/* Ambient Backlight Flood (Expands when scene illuminates) */}
+      {/* Ambient Studio Keylight Flood (Expands when scene illuminates) */}
       <div className={styles.ambientBacklight} />
 
-      {/* ── 100% Opaque Envelope Container (Blocks light from shining through center!) ── */}
+      {/* ── 100% Opaque Envelope Container (Space Black Titanium Body) ── */}
       <div className={styles.envelopeContainer}>
+        {/* Razor-Sharp Metallic Chamfer Highlight (Tracks with light position) */}
+        <div ref={chamferRef} className={styles.chamferHighlight} />
+
         {/* Envelope Back Wall & Interior Cavity */}
         <div className={styles.envelopeBack}>
           <div className={styles.envelopeCavity} />
         </div>
 
-        {/* 3D Letter Card (Resting inside cavity, rises then slides down in front) */}
+        {/* 3D Letter Card */}
         <div ref={letterRef} className={styles.letterCard}>
           <CinematicLetter
             name={name}
@@ -403,11 +380,11 @@ export default function CinematicEnvelope({
         {/* Envelope Pocket Front */}
         <div className={styles.pocketFront} />
 
-        {/* ── Single Unified Seamless 3D Flap (Zero Seams, Zero Fractures) ── */}
+        {/* ── Single Unified Seamless 3D Flap (Apple Precision Hinge) ── */}
         <div ref={flapRef} className={styles.flapAssembly}>
           {/* Front Face */}
           <div className={styles.flapFront}>
-            {/* Wax Seal at Flap Apex */}
+            {/* Brushed Gold Wax Seal */}
             <div
               className={styles.waxSeal}
               onClick={!isActive ? playCinematicSequence : undefined}
@@ -416,8 +393,11 @@ export default function CinematicEnvelope({
               <span className={styles.sealEmblem}>K</span>
             </div>
 
-            {/* Seal Collision Flare */}
-            <div ref={sealFlareRef} className={styles.sealFlare} />
+            {/* Anamorphic Optical Lens Flare */}
+            <div ref={anamorphicFlareRef} className={styles.anamorphicFlare}>
+              <div className={styles.anamorphicLine} />
+              <div className={styles.anamorphicCore} />
+            </div>
           </div>
 
           {/* Back Face */}
