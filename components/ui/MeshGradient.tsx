@@ -95,9 +95,11 @@ export default function MeshGradient({ colors = DEFAULT_COLORS, sizes, speed = 0
   const speedRef = useRef(speed);
   const colorsRef = useRef(colors);
   const sizesRef  = useRef(sizes);
-  speedRef.current = speed;
-  colorsRef.current = colors;
-  sizesRef.current  = sizes;
+  useEffect(() => {
+    speedRef.current = speed;
+    colorsRef.current = colors;
+    sizesRef.current = sizes;
+  }, [speed, colors, sizes]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

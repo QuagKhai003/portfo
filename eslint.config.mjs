@@ -14,15 +14,16 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "scripts/**",
   ]),
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
-    },
-    "prefer-const": ["error", {
+      "prefer-const": ["error", {
         "destructuring": "any",
         "ignoreReadBeforeAssign": false
-    }]
+      }]
+    }
   }
 ]);
 
