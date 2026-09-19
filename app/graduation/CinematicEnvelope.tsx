@@ -25,24 +25,23 @@ export default function CinematicEnvelope({
   const sealFlareRef = useRef<HTMLDivElement | null>(null)
   const spotlightRef = useRef<HTMLDivElement | null>(null)
 
-  // SVG Refs
+  // SVG Paths & Beams
   const outerPathRef = useRef<SVGPathElement | null>(null)
   const flapLeftPathRef = useRef<SVGPathElement | null>(null)
   const flapRightPathRef = useRef<SVGPathElement | null>(null)
 
-  const outerBeamRef = useRef<SVGPathElement | null>(null)
-  const flapLeftBeamRef = useRef<SVGPathElement | null>(null)
-  const flapRightBeamRef = useRef<SVGPathElement | null>(null)
+  const outerCoreBeamRef = useRef<SVGPathElement | null>(null)
+  const outerHaloBeamRef = useRef<SVGPathElement | null>(null)
 
-  const outerHeadRef = useRef<SVGCircleElement | null>(null)
-  const flapLeftHeadRef = useRef<SVGCircleElement | null>(null)
-  const flapRightHeadRef = useRef<SVGCircleElement | null>(null)
+  const flapLeftCoreRef = useRef<SVGPathElement | null>(null)
+  const flapLeftHaloRef = useRef<SVGPathElement | null>(null)
+
+  const flapRightCoreRef = useRef<SVGPathElement | null>(null)
+  const flapRightHaloRef = useRef<SVGPathElement | null>(null)
 
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
 
-  // Master Animation Trigger
   const playCinematicSequence = useCallback(() => {
-    // Reset any ongoing animation
     if (timelineRef.current) {
       timelineRef.current.kill()
     }
@@ -52,14 +51,14 @@ export default function CinematicEnvelope({
     onIlluminatedChange(false)
 
     const outerPath = outerPathRef.current
-    const outerBeam = outerBeamRef.current
-    const outerHead = outerHeadRef.current
+    const outerCore = outerCoreBeamRef.current
+    const outerHalo = outerHaloBeamRef.current
     const flapLeftPath = flapLeftPathRef.current
-    const flapLeftBeam = flapLeftBeamRef.current
-    const flapLeftHead = flapLeftHeadRef.current
+    const flapLeftCore = flapLeftCoreRef.current
+    const flapLeftHalo = flapLeftHaloRef.current
     const flapRightPath = flapRightPathRef.current
-    const flapRightBeam = flapRightBeamRef.current
-    const flapRightHead = flapRightHeadRef.current
+    const flapRightCore = flapRightCoreRef.current
+    const flapRightHalo = flapRightHaloRef.current
     const flap = flapRef.current
     const letter = letterRef.current
     const sealFlare = sealFlareRef.current
@@ -67,14 +66,14 @@ export default function CinematicEnvelope({
 
     if (
       !outerPath ||
-      !outerBeam ||
-      !outerHead ||
+      !outerCore ||
+      !outerHalo ||
       !flapLeftPath ||
-      !flapLeftBeam ||
-      !flapLeftHead ||
+      !flapLeftCore ||
+      !flapLeftHalo ||
       !flapRightPath ||
-      !flapRightBeam ||
-      !flapRightHead ||
+      !flapRightCore ||
+      !flapRightHalo ||
       !flap ||
       !letter ||
       !sealFlare ||
@@ -83,40 +82,46 @@ export default function CinematicEnvelope({
       return
     }
 
-    // Path lengths
-    const outerLen = outerPath.getTotalLength() // ~1680px
-    const flapLeftLen = flapLeftPath.getTotalLength() // ~438px
-    const flapRightLen = flapRightPath.getTotalLength() // ~438px
+    // Exact path lengths (740 x 460 envelope, flap apex at 370, 240)
+    const outerLen = outerPath.getTotalLength() // 460 + 740 + 460 = 1660px
+    const flapLeftLen = flapLeftPath.getTotalLength() // ~441px
+    const flapRightLen = flapRightPath.getTotalLength() // ~441px
 
-    // Initial setup
-    gsap.set(outerBeam, {
-      strokeDasharray: `160 ${outerLen}`,
-      strokeDashoffset: 160,
+    // 1. Initial State Setup
+    // Outer beam: draws along path and stays softly illuminated
+    gsap.set([outerCore, outerHalo], {
+      strokeDasharray: `${outerLen} ${outerLen}`,
+      strokeDashoffset: outerLen,
+      opacity: 1,
+    })
+
+    // Flap beams: draw along flap edges
+    gsap.set([flapLeftCore, flapLeftHalo], {
+      strokeDasharray: `${flapLeftLen} ${flapLeftLen}`,
+      strokeDashoffset: flapLeftLen,
       opacity: 0,
     })
-    gsap.set(outerHead, { opacity: 0, scale: 0 })
 
-    gsap.set(flapLeftBeam, {
-      strokeDasharray: `100 ${flapLeftLen}`,
-      strokeDashoffset: 100,
+    gsap.set([flapRightCore, flapRightHalo], {
+      strokeDasharray: `${flapRightLen} ${flapRightLen}`,
+      strokeDashoffset: flapRightLen,
       opacity: 0,
     })
-    gsap.set(flapLeftHead, { opacity: 0, scale: 0 })
 
-    gsap.set(flapRightBeam, {
-      strokeDasharray: `100 ${flapRightLen}`,
-      strokeDashoffset: 100,
-      opacity: 0,
+    // Flap closed
+    gsap.set(flap, {
+      rotateX: 0,
+      transformOrigin: 'top center',
     })
-    gsap.set(flapRightHead, { opacity: 0, scale: 0 })
 
-    gsap.set(flap, { rotateX: 0 })
+    // Letter rests inside pocket
     gsap.set(letter, {
       y: 0,
-      z: 0,
+      z: 2,
       scale: 1,
       className: `-=${styles.letterElevated}`,
     })
+
     gsap.set(sealFlare, { scale: 0, opacity: 0 })
     gsap.set(spotlight, { opacity: 0 })
 
@@ -125,133 +130,106 @@ export default function CinematicEnvelope({
     })
     timelineRef.current = tl
 
-    // 1. Edge Light Tracing (3/4 edges: (0,0) -> (0,480) -> (720,480) -> (720,0))
-    const progressOuter = { value: 0 }
+    // ── Phase 1: Edge-Tracing Light Beam (3/4 Edges: (0,0) -> (0,460) -> (740,460) -> (740,0)) ──
+    const outerProgress = { value: 0 }
 
     tl.to(
       spotlight,
       {
-        opacity: 1,
-        duration: 0.4,
-      },
-      0.2
-    )
-
-    tl.to(
-      [outerBeam, outerHead],
-      {
-        opacity: 1,
-        scale: 1,
+        opacity: 0.9,
         duration: 0.3,
       },
-      0.2
+      0.1
     )
 
     tl.to(
-      progressOuter,
+      outerProgress,
       {
         value: 1,
-        duration: 2.8,
-        ease: 'power2.inOut',
-        onUpdate: () => {
-          const currentDist = progressOuter.value * outerLen
-          // Update beam stroke
-          gsap.set(outerBeam, {
-            strokeDashoffset: 160 - currentDist,
-          })
-          // Update light head point
-          const pt = outerPath.getPointAtLength(currentDist)
-          gsap.set(outerHead, {
-            attr: { cx: pt.x, cy: pt.y },
-          })
-          // Update spotlight reveal mask
-          spotlight.style.maskImage = `radial-gradient(circle 200px at ${pt.x}px ${pt.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0) 80%)`
-          spotlight.style.webkitMaskImage = `radial-gradient(circle 200px at ${pt.x}px ${pt.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0) 80%)`
-        },
-      },
-      0.4
-    )
-
-    // Fade out outer beam head as it reaches (720, 0)
-    tl.to(
-      [outerBeam, outerHead],
-      {
-        opacity: 0,
-        duration: 0.2,
-      },
-      '-=0.1'
-    )
-
-    // 2. Flap Split Rays: Left (0,0)->(360,250) & Right (720,0)->(360,250)
-    const progressFlap = { value: 0 }
-
-    tl.set([flapLeftBeam, flapLeftHead, flapRightBeam, flapRightHead], {
-      opacity: 1,
-      scale: 1,
-    })
-
-    tl.to(
-      progressFlap,
-      {
-        value: 1,
-        duration: 1.5,
+        duration: 2.6,
         ease: 'power1.inOut',
         onUpdate: () => {
-          const currentDistLeft = progressFlap.value * flapLeftLen
-          const currentDistRight = progressFlap.value * flapRightLen
+          const dist = outerProgress.value * outerLen
+          const offset = outerLen - dist
+          gsap.set([outerCore, outerHalo], { strokeDashoffset: offset })
 
-          gsap.set(flapLeftBeam, {
-            strokeDashoffset: 100 - currentDistLeft,
-          })
-          gsap.set(flapRightBeam, {
-            strokeDashoffset: 100 - currentDistRight,
-          })
-
-          const ptL = flapLeftPath.getPointAtLength(currentDistLeft)
-          const ptR = flapRightPath.getPointAtLength(currentDistRight)
-
-          gsap.set(flapLeftHead, { attr: { cx: ptL.x, cy: ptL.y } })
-          gsap.set(flapRightHead, { attr: { cx: ptR.x, cy: ptR.y } })
-
-          // Dual spotlight mask
-          const mask = `radial-gradient(circle 180px at ${ptL.x}px ${ptL.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 75%), radial-gradient(circle 180px at ${ptR.x}px ${ptR.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 75%)`
+          // Current tip position for dynamic backlight reveal
+          const pt = outerPath.getPointAtLength(dist)
+          const mask = `radial-gradient(circle 240px at ${pt.x}px ${pt.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0) 85%)`
           spotlight.style.maskImage = mask
           spotlight.style.webkitMaskImage = mask
         },
       },
-      '-=0.05'
+      0.2
     )
 
-    // 3. Collision at the Wax Seal -> Seal Flare & Full Illumination
-    tl.set([flapLeftBeam, flapLeftHead, flapRightBeam, flapRightHead], {
-      opacity: 0,
-    })
+    // ── Phase 2: Seamless Flap Split Rays (Continuation from (740,0) and (0,0) down to (370,240)) ──
+    // Left ray sweeps (0,0) -> (370,240) & Right ray sweeps (740,0) -> (370,240)
+    const flapProgress = { value: 0 }
 
+    tl.set(
+      [flapLeftCore, flapLeftHalo, flapRightCore, flapRightHalo],
+      {
+        opacity: 1,
+      },
+      '>'
+    )
+
+    tl.to(
+      flapProgress,
+      {
+        value: 1,
+        duration: 1.4,
+        ease: 'power1.inOut',
+        onUpdate: () => {
+          const distLeft = flapProgress.value * flapLeftLen
+          const distRight = flapProgress.value * flapRightLen
+
+          gsap.set([flapLeftCore, flapLeftHalo], {
+            strokeDashoffset: flapLeftLen - distLeft,
+          })
+          gsap.set([flapRightCore, flapRightHalo], {
+            strokeDashoffset: flapRightLen - distRight,
+          })
+
+          const ptL = flapLeftPath.getPointAtLength(distLeft)
+          const ptR = flapRightPath.getPointAtLength(distRight)
+
+          // Dual soft spotlight revealing flap edges
+          const mask = `radial-gradient(circle 200px at ${ptL.x}px ${ptL.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 80%), radial-gradient(circle 200px at ${ptR.x}px ${ptR.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 80%)`
+          spotlight.style.maskImage = mask
+          spotlight.style.webkitMaskImage = mask
+        },
+      },
+      '>'
+    )
+
+    // ── Phase 3: Seal Convergence, Golden Bloom & Scene Illumination ──
     tl.to(
       sealFlare,
       {
-        scale: 2.2,
+        scale: 2.4,
         opacity: 1,
-        duration: 0.35,
+        duration: 0.4,
         ease: 'power3.out',
       },
-      '-=0.05'
+      '>'
     )
 
     tl.add(() => {
       setIsIlluminated(true)
       onIlluminatedChange(true)
-    }, '-=0.2')
+    }, '<+=0.1')
 
     tl.to(
       sealFlare,
       {
         scale: 0,
         opacity: 0,
-        duration: 0.5,
+        duration: 0.6,
         ease: 'power2.in',
       },
-      '+=0.05'
+      '>'
     )
 
     tl.to(
@@ -260,10 +238,28 @@ export default function CinematicEnvelope({
         opacity: 0,
         duration: 0.6,
       },
-      '-=0.4'
+      '<'
     )
 
-    // 4. Automatic Flap Unfolding (3D rotateX to -180deg)
+    // Fade out light beam strokes gently as scene is now fully lit
+    tl.to(
+      [
+        outerCore,
+        outerHalo,
+        flapLeftCore,
+        flapLeftHalo,
+        flapRightCore,
+        flapRightHalo,
+      ],
+      {
+        opacity: 0.4,
+        duration: 1.0,
+      },
+      '<'
+    )
+
+    // ── Phase 4: Flap Unfolding (Strictly completes BEFORE letter emerges) ──
+    // Flap folds 180deg backward behind envelope back wall
     tl.to(
       flap,
       {
@@ -274,24 +270,25 @@ export default function CinematicEnvelope({
       '+=0.1'
     )
 
-    // 5. Letter Elevation & 3D Forward Float
+    // ── Phase 5: Letter Emergence (Slides UP out of pocket with zero collision) ──
     tl.to(
       letter,
       {
-        y: -190,
-        duration: 1.1,
+        y: -220,
+        duration: 1.2,
         ease: 'power2.out',
       },
-      '-=0.5'
+      '+=0.1' // Runs strictly AFTER flap is fully open!
     )
 
+    // ── Phase 6: Letter 3D Forward Elevation (Hovers in front with deep drop shadow) ──
     tl.to(
       letter,
       {
-        z: 75,
-        scale: 1.03,
-        duration: 0.7,
-        ease: 'back.out(1.4)',
+        z: 85,
+        scale: 1.02,
+        duration: 0.8,
+        ease: 'back.out(1.3)',
         onStart: () => {
           letter.classList.add(styles.letterElevated)
         },
@@ -299,11 +296,11 @@ export default function CinematicEnvelope({
           setIsActive(true)
         },
       },
-      '-=0.4'
+      '+=0.05'
     )
   }, [onIlluminatedChange])
 
-  // Initial mount trigger
+  // Mount Trigger
   useEffect(() => {
     const timer = setTimeout(() => {
       playCinematicSequence()
@@ -314,7 +311,7 @@ export default function CinematicEnvelope({
     }
   }, [playCinematicSequence])
 
-  // Replay handler
+  // Replay Sequence (Strict reverse order: letter returns, flap shuts, lighting dims, beam replays)
   const handleReplay = () => {
     if (!letterRef.current || !flapRef.current) return
 
@@ -326,9 +323,9 @@ export default function CinematicEnvelope({
 
     setIsActive(false)
 
-    // Lower letter back into pocket
+    // 1. Lower letter forward elevation
     tl.to(letterRef.current, {
-      z: 0,
+      z: 2,
       scale: 1,
       duration: 0.5,
       ease: 'power2.in',
@@ -337,27 +334,28 @@ export default function CinematicEnvelope({
       },
     })
 
+    // 2. Slide letter back down into pocket
     tl.to(letterRef.current, {
       y: 0,
-      duration: 0.7,
+      duration: 0.8,
       ease: 'power2.inOut',
     })
 
-    // Fold flap shut
+    // 3. Fold flap shut over the pocket
     tl.to(flapRef.current, {
       rotateX: 0,
-      duration: 0.9,
+      duration: 1.0,
       ease: 'power2.inOut',
     })
 
-    // Fade out illumination back to pitch black
+    // 4. Fade back to pitch black
     tl.to(
       [envelopeRef.current],
       {
-        opacity: 0.9,
+        opacity: 0.95,
         duration: 0.4,
       },
-      '-=0.3'
+      '-=0.2'
     )
   }
 
@@ -366,16 +364,18 @@ export default function CinematicEnvelope({
       ref={envelopeRef}
       className={`${styles.envelope3D} ${isIlluminated ? styles.illuminated : ''}`}
     >
+      {/* Backlight Aura (Backlit glow from behind envelope) */}
+      <div className={styles.backlightAura} />
+
       {/* Dynamic Spotlight Reveal Layer */}
       <div ref={spotlightRef} className={styles.spotlightReveal} />
 
-      {/* Pitch Black Envelope Base & Backdrop */}
-      <div className={styles.envelopeBackdrop} />
+      {/* Envelope Back Wall & Interior Structure */}
+      <div className={styles.envelopeBack}>
+        <div className={styles.envelopeCavity} />
+      </div>
 
-      {/* Envelope Cavity (Dark interior) */}
-      <div className={styles.pocketCavity} />
-
-      {/* Floating 3D Letter Card */}
+      {/* 3D Letter Card (Positioned inside cavity, lifts out in 3D) */}
       <div ref={letterRef} className={styles.letterCard}>
         <CinematicLetter
           name={name}
@@ -386,14 +386,14 @@ export default function CinematicEnvelope({
         />
       </div>
 
-      {/* Pocket Front (V-cut panel holding the letter) */}
+      {/* Envelope Pocket Front (V-cut panel holding the letter) */}
       <div className={styles.pocketFront} />
 
       {/* 3D Hinged Flap */}
       <div ref={flapRef} className={styles.flapAssembly}>
         {/* Front Face (Visible when closed) */}
         <div className={styles.flapFront}>
-          {/* Wax Seal at Flap Tip */}
+          {/* Wax Seal at Flap Apex */}
           <div
             className={styles.waxSeal}
             onClick={!isActive ? playCinematicSequence : undefined}
@@ -405,105 +405,119 @@ export default function CinematicEnvelope({
           <div ref={sealFlareRef} className={styles.sealFlare} />
         </div>
 
-        {/* Back Face (Visible when open) */}
+        {/* Back Face (Visible when open, rests behind the envelope) */}
         <div className={styles.flapBack} />
       </div>
 
-      {/* SVG Light Beam Animation Layer */}
+      {/* SVG Softened Backlight Beam Animation Layer (No dots, multi-stage blurred glow) */}
       <svg
         className={styles.svgOverlay}
-        viewBox="-30 -30 780 540"
+        viewBox="-40 -40 820 540"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="cinematicGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur1" />
+          {/* Multi-stage Gaussian Blur for Soft Backlight Rim Glow */}
+          <filter id="softRimGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur1" />
             <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur2" />
+            <feGaussianBlur in="SourceGraphic" stdDeviation="24" result="blur3" />
             <feMerge>
+              <feMergeNode in="blur3" />
               <feMergeNode in="blur2" />
               <feMergeNode in="blur1" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
 
-          <linearGradient id="beamGradGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="backlightGradGold" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-            <stop offset="50%" stopColor="#fde047" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#ca8a04" stopOpacity="0.8" />
+            <stop offset="45%" stopColor="#fef08a" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#ca8a04" stopOpacity="0.75" />
           </linearGradient>
 
-          <linearGradient id="beamGradViolet" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id="backlightGradViolet" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-            <stop offset="50%" stopColor="#c084fc" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#7e22ce" stopOpacity="0.8" />
+            <stop offset="45%" stopColor="#d8b4fe" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#9333ea" stopOpacity="0.75" />
           </linearGradient>
         </defs>
 
-        {/* Outer 3/4 Perimeter Path: (0,0) -> (0,480) -> (720,480) -> (720,0) */}
+        {/* ── Outer 3/4 Perimeter Path: (0,0) -> (0,460) -> (740,460) -> (740,0) ── */}
         <path
           ref={outerPathRef}
-          d="M 0 0 L 0 480 L 720 480 L 720 0"
+          d="M 0 0 L 0 460 L 740 460 L 740 0"
           stroke="transparent"
-          strokeWidth="3"
+          strokeWidth="1"
         />
+        {/* Soft Wide Halo */}
         <path
-          ref={outerBeamRef}
-          d="M 0 0 L 0 480 L 720 480 L 720 0"
-          stroke="url(#beamGradGold)"
+          ref={outerHaloBeamRef}
+          d="M 0 0 L 0 460 L 740 460 L 740 0"
+          stroke="url(#backlightGradGold)"
+          strokeWidth="12"
+          strokeLinecap="round"
+          filter="url(#softRimGlow)"
+          opacity="0.6"
+        />
+        {/* Focused Core Stroke */}
+        <path
+          ref={outerCoreBeamRef}
+          d="M 0 0 L 0 460 L 740 460 L 740 0"
+          stroke="#ffffff"
           strokeWidth="3.5"
           strokeLinecap="round"
-          filter="url(#cinematicGlow)"
-        />
-        <circle
-          ref={outerHeadRef}
-          r="6"
-          fill="#ffffff"
-          filter="url(#cinematicGlow)"
+          filter="url(#softRimGlow)"
         />
 
-        {/* Flap Left Ray: (0,0) -> (360, 250) */}
+        {/* ── Flap Left Ray: (0,0) -> (370, 240) ── */}
         <path
           ref={flapLeftPathRef}
-          d="M 0 0 L 360 250"
+          d="M 0 0 L 370 240"
           stroke="transparent"
-          strokeWidth="3"
+          strokeWidth="1"
         />
         <path
-          ref={flapLeftBeamRef}
-          d="M 0 0 L 360 250"
-          stroke="url(#beamGradGold)"
-          strokeWidth="3.5"
+          ref={flapLeftHaloRef}
+          d="M 0 0 L 370 240"
+          stroke="url(#backlightGradGold)"
+          strokeWidth="10"
           strokeLinecap="round"
-          filter="url(#cinematicGlow)"
+          filter="url(#softRimGlow)"
+          opacity="0.6"
         />
-        <circle
-          ref={flapLeftHeadRef}
-          r="6"
-          fill="#ffffff"
-          filter="url(#cinematicGlow)"
+        <path
+          ref={flapLeftCoreRef}
+          d="M 0 0 L 370 240"
+          stroke="#ffffff"
+          strokeWidth="3"
+          strokeLinecap="round"
+          filter="url(#softRimGlow)"
         />
 
-        {/* Flap Right Ray: (720,0) -> (360, 250) */}
+        {/* ── Flap Right Ray: (740,0) -> (370, 240) ── */}
         <path
           ref={flapRightPathRef}
-          d="M 720 0 L 360 250"
+          d="M 740 0 L 370 240"
           stroke="transparent"
-          strokeWidth="3"
+          strokeWidth="1"
         />
         <path
-          ref={flapRightBeamRef}
-          d="M 720 0 L 360 250"
-          stroke="url(#beamGradViolet)"
-          strokeWidth="3.5"
+          ref={flapRightHaloRef}
+          d="M 740 0 L 370 240"
+          stroke="url(#backlightGradViolet)"
+          strokeWidth="10"
           strokeLinecap="round"
-          filter="url(#cinematicGlow)"
+          filter="url(#softRimGlow)"
+          opacity="0.6"
         />
-        <circle
-          ref={flapRightHeadRef}
-          r="6"
-          fill="#ffffff"
-          filter="url(#cinematicGlow)"
+        <path
+          ref={flapRightCoreRef}
+          d="M 740 0 L 370 240"
+          stroke="#ffffff"
+          strokeWidth="3"
+          strokeLinecap="round"
+          filter="url(#softRimGlow)"
         />
       </svg>
     </div>

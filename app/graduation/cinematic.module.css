@@ -1,6 +1,6 @@
 /* ───────────────────────────────────────────────────────────────────────────
    Cinematic 3D Envelope Experience
-   Aesthetic: Luxury Obsidian & Champagne Gold, Deep Space Void, Anamorphic Lighting
+   Aesthetic: Luxury Obsidian & Champagne Gold, Backlit Rim Lighting, Deep Space Void
    ─────────────────────────────────────────────────────────────────────────── */
 
 .container {
@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 2000px;
+  perspective: 2200px;
   user-select: none;
 }
 
@@ -29,28 +29,28 @@
 
 .ambientGlow1 {
   position: absolute;
-  top: -20%;
+  top: -25%;
   left: 50%;
   transform: translateX(-50%);
-  width: 900px;
-  height: 600px;
-  background: radial-gradient(ellipse at center, rgba(168, 140, 255, 0.12) 0%, rgba(99, 102, 241, 0.04) 50%, transparent 80%);
-  filter: blur(80px);
+  width: 1000px;
+  height: 700px;
+  background: radial-gradient(ellipse at center, rgba(168, 140, 255, 0.14) 0%, rgba(99, 102, 241, 0.04) 50%, transparent 80%);
+  filter: blur(100px);
   opacity: 0;
-  transition: opacity 2s ease;
+  transition: opacity 2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ambientGlow2 {
   position: absolute;
-  bottom: -15%;
+  bottom: -20%;
   left: 50%;
   transform: translateX(-50%);
-  width: 800px;
-  height: 500px;
-  background: radial-gradient(ellipse at center, rgba(234, 179, 8, 0.08) 0%, rgba(180, 83, 9, 0.03) 50%, transparent 75%);
-  filter: blur(90px);
+  width: 900px;
+  height: 600px;
+  background: radial-gradient(ellipse at center, rgba(234, 179, 8, 0.1) 0%, rgba(180, 83, 9, 0.03) 50%, transparent 75%);
+  filter: blur(110px);
   opacity: 0;
-  transition: opacity 2s ease;
+  transition: opacity 2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .illuminated .ambientGlow1,
@@ -61,7 +61,7 @@
 .vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, transparent 35%, rgba(2, 2, 4, 0.88) 95%);
+  background: radial-gradient(circle at center, transparent 30%, rgba(2, 2, 4, 0.92) 95%);
   pointer-events: none;
 }
 
@@ -90,104 +90,123 @@
 /* 3D Envelope Wrapper */
 .envelope3D {
   position: relative;
-  width: 720px;
-  height: 480px;
+  width: 740px;
+  height: 460px;
   transform-style: preserve-3d;
   will-change: transform;
-  transition: transform 0.15s cubic-bezier(0.2, 0, 0.3, 1);
+}
+
+/* Backlight Aura (Light shining from behind the envelope) */
+.backlightAura {
+  position: absolute;
+  inset: -40px;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at center, rgba(234, 179, 8, 0.28) 0%, rgba(168, 85, 247, 0.15) 40%, transparent 70%);
+  filter: blur(45px);
+  opacity: 0;
+  transform: translateZ(-20px);
+  pointer-events: none;
+  transition: opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 0;
+}
+
+.illuminated .backlightAura {
+  opacity: 1;
 }
 
 /* SVG Light Beam Container */
 .svgOverlay {
   position: absolute;
-  inset: -30px;
-  width: calc(100% + 60px);
-  height: calc(100% + 60px);
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
   pointer-events: none;
-  z-index: 45;
+  z-index: 60;
   overflow: visible;
 }
 
-/* Base envelope body layers */
-.envelopeBody {
+/* Envelope Back Wall (Interior Cavity & Structure) */
+.envelopeBack {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
-  transform-style: preserve-3d;
-}
-
-/* Pitch black cover that gets unmasked or illuminated */
-.envelopeBackdrop {
-  position: absolute;
-  inset: 0;
-  background: #06060a;
-  border-radius: 12px;
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.95);
+  border-radius: 14px;
+  background: #08070d;
+  box-shadow: 0 45px 120px rgba(0, 0, 0, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.04);
+  transform-style: preserve-3d;
+  transform: translateZ(0px);
   overflow: hidden;
-  transition: box-shadow 1.5s ease, border-color 1.5s ease;
+  transition: box-shadow 1.5s ease, border-color 1.5s ease, background 1.5s ease;
+  z-index: 5;
 }
 
-.illuminated .envelopeBackdrop {
-  background: linear-gradient(170deg, #181628 0%, #0d0c18 60%, #080711 100%);
-  border-color: rgba(212, 175, 55, 0.2);
+.illuminated .envelopeBack {
+  background: linear-gradient(180deg, #161426 0%, #0d0c18 60%, #080710 100%);
+  border-color: rgba(212, 175, 55, 0.25);
   box-shadow:
-    0 50px 120px rgba(0, 0, 0, 0.85),
-    0 20px 40px rgba(10, 8, 25, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    0 50px 130px rgba(0, 0, 0, 0.9),
+    0 20px 45px rgba(10, 8, 25, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
-/* Dynamic spotlight reveal layer */
+/* Envelope Interior Cavity Shade */
+.envelopeCavity {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 15%, #121022 0%, #05040a 85%);
+  box-shadow: inset 0 25px 50px rgba(0, 0, 0, 0.85);
+  z-index: 6;
+}
+
+/* Dynamic Spotlight Reveal Layer (Follows the light beam to illuminate edges) */
 .spotlightReveal {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   pointer-events: none;
-  z-index: 5;
+  z-index: 8;
   opacity: 0;
-  background: linear-gradient(170deg, #24203a 0%, #161426 60%, #0c0b16 100%);
-  border: 1px solid rgba(245, 215, 110, 0.4);
-  /* The mask will be updated dynamically via CSS variables */
+  background: linear-gradient(170deg, #282442 0%, #19162c 60%, #0f0d1a 100%);
+  border: 1.5px solid rgba(245, 215, 110, 0.6);
+  box-shadow: 0 0 25px rgba(234, 179, 8, 0.25);
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.4s ease;
 }
 
-/* Pocket Back (Interior cavity of envelope) */
-.pocketCavity {
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  background: radial-gradient(ellipse at 50% 20%, #100e1f 0%, #06050e 85%);
-  box-shadow: inset 0 20px 40px rgba(0, 0, 0, 0.8);
-  z-index: 10;
-  transform: translateZ(1px);
-}
-
-/* Pocket Front (V-cut front panel) */
+/* Pocket Front (Classic folded envelope look with V-mouth and subtle side folds) */
 .pocketFront {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   z-index: 30;
   transform: translateZ(10px);
   pointer-events: none;
-  /* V-shaped opening at top, solid rectangular bottom */
-  clip-path: polygon(0% 0%, 50% 48%, 100% 0%, 100% 100%, 0% 100%);
-  background: linear-gradient(175deg, #1c1930 0%, #121020 50%, #0a0914 100%);
-  box-shadow: 
+  clip-path: polygon(0% 0%, 50% 50%, 100% 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(175deg, #1d1a33 0%, #131122 55%, #0a0914 100%);
+  box-shadow:
     inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 1px 0 rgba(212, 175, 55, 0.15);
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
+    inset 0 1.5px 0 rgba(212, 175, 55, 0.2);
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
+/* Envelope Crease Details (Classic envelope triangular folds) */
+.pocketFront::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0% 0%, 50% 50%, 0% 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
 }
 
 .pocketFront::after {
   content: '';
   position: absolute;
   inset: 0;
-  clip-path: polygon(0% 0%, 50% 48%, 100% 0%, 100% 100%, 0% 100%);
-  background: radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.06) 0%, transparent 65%);
+  clip-path: polygon(100% 0%, 50% 50%, 100% 100%);
+  background: linear-gradient(-90deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
 }
 
 /* Flap Assembly (3D Folded Top) */
@@ -195,25 +214,25 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 720px;
-  height: 250px;
+  width: 740px;
+  height: 240px;
   transform-origin: top center;
   transform-style: preserve-3d;
   z-index: 40;
   will-change: transform;
 }
 
-/* Flap Front (facing viewer when closed) */
+/* Flap Front (Visible when closed) */
 .flapFront {
   position: absolute;
   inset: 0;
   clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: linear-gradient(180deg, #1e1b32 0%, #141224 70%, #0e0d1a 100%);
+  background: linear-gradient(180deg, #211e38 0%, #151326 65%, #0d0c18 100%);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 .flapFront::before {
@@ -221,20 +240,20 @@
   position: absolute;
   inset: 0;
   clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 40%, rgba(212, 175, 55, 0.05) 100%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, transparent 45%, rgba(212, 175, 55, 0.06) 100%);
 }
 
-/* Flap Back (facing viewer when open) */
+/* Flap Back (Visible when open, rests behind the envelope) */
 .flapBack {
   position: absolute;
   inset: 0;
   clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: linear-gradient(0deg, #141223 0%, #0d0c18 70%, #080711 100%);
+  background: linear-gradient(0deg, #151325 0%, #0e0d19 70%, #080710 100%);
   transform: rotateX(180deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 .flapBack::after {
@@ -242,7 +261,7 @@
   position: absolute;
   inset: 0;
   clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-  background: radial-gradient(circle at 50% 80%, rgba(212, 175, 55, 0.08) 0%, transparent 60%);
+  background: radial-gradient(circle at 50% 85%, rgba(212, 175, 55, 0.1) 0%, transparent 65%);
 }
 
 /* Wax Seal at the flap apex */
@@ -254,12 +273,12 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #eab308 0%, #ca8a04 40%, #854d0e 85%, #451a03 100%);
+  background: radial-gradient(circle at 35% 35%, #facc15 0%, #ca8a04 40%, #854d0e 85%, #451a03 100%);
   box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.6),
-    0 2px 4px rgba(0, 0, 0, 0.4),
-    inset 0 2px 3px rgba(255, 255, 255, 0.4),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.5);
+    0 8px 20px rgba(0, 0, 0, 0.65),
+    0 2px 5px rgba(0, 0, 0, 0.4),
+    inset 0 2px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -267,25 +286,25 @@
   cursor: pointer;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .waxSeal:hover {
   transform: translate(-50%, 50%) scale(1.06);
   box-shadow:
-    0 8px 24px rgba(234, 179, 8, 0.4),
+    0 10px 28px rgba(234, 179, 8, 0.45),
     0 2px 6px rgba(0, 0, 0, 0.4),
-    inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    inset 0 2px 5px rgba(255, 255, 255, 0.55);
 }
 
 .sealEmblem {
   font-family: serif;
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 700;
   color: #fef08a;
   text-shadow:
     -1px -1px 0 rgba(69, 26, 3, 0.8),
-    1px 1px 0 rgba(255, 255, 255, 0.3);
+    1px 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 /* Flare Effect on Seal collision */
@@ -294,50 +313,50 @@
   bottom: 0;
   left: 50%;
   transform: translate(-50%, 50%) scale(0);
-  width: 180px;
-  height: 180px;
+  width: 240px;
+  height: 240px;
   border-radius: 50%;
-  background: radial-gradient(circle at center, rgba(255, 240, 180, 1) 0%, rgba(234, 179, 8, 0.7) 30%, rgba(168, 85, 247, 0.3) 60%, transparent 75%);
-  filter: blur(6px);
+  background: radial-gradient(circle at center, rgba(255, 245, 200, 1) 0%, rgba(234, 179, 8, 0.8) 25%, rgba(168, 85, 247, 0.35) 55%, transparent 75%);
+  filter: blur(10px);
   pointer-events: none;
-  z-index: 60;
+  z-index: 65;
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Letter Card & Elevation
+   Letter Card & Elevation (Strict Separation of Z-Index & Motion)
    ─────────────────────────────────────────────────────────────────────────── */
 
 .letterCard {
   position: absolute;
-  top: 24px;
+  top: 20px;
   left: 36px;
-  width: 648px;
-  height: 432px;
+  width: 668px;
+  height: 420px;
   border-radius: 16px;
-  z-index: 20;
+  z-index: 15;
   transform-style: preserve-3d;
   will-change: transform, box-shadow, z-index;
-  background: linear-gradient(165deg, rgba(32, 29, 52, 0.96) 0%, rgba(20, 18, 33, 0.98) 60%, rgba(14, 13, 24, 0.99) 100%);
+  background: linear-gradient(165deg, rgba(32, 29, 52, 0.97) 0%, rgba(20, 18, 33, 0.98) 60%, rgba(13, 12, 22, 0.99) 100%);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 15px 35px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 15px 35px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   overflow: hidden;
-  transition: border-color 0.8s ease;
+  transition: border-color 0.8s ease, box-shadow 0.8s ease;
 }
 
-/* Elevated Letter State — Breaks out of envelope into high z-index and forward translateZ */
+/* Elevated Letter State — Hovers gracefully above the envelope */
 .letterElevated {
-  z-index: 70 !important;
-  border-color: rgba(212, 175, 55, 0.35);
+  z-index: 75 !important;
+  border-color: rgba(212, 175, 55, 0.4);
   box-shadow:
-    0 35px 80px rgba(0, 0, 0, 0.8),
-    0 15px 30px rgba(0, 0, 0, 0.6),
-    0 0 50px rgba(168, 140, 255, 0.12),
-    0 0 80px rgba(212, 175, 55, 0.08),
-    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    0 45px 100px rgba(0, 0, 0, 0.85),
+    0 20px 40px rgba(0, 0, 0, 0.65),
+    0 0 50px rgba(168, 140, 255, 0.15),
+    0 0 80px rgba(212, 175, 55, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
 /* Inner content of the letter */
@@ -345,7 +364,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 40px 48px 36px;
+  padding: 38px 46px 34px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -358,7 +377,7 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding-bottom: 14px;
+  padding-bottom: 12px;
 }
 
 .kicker {
@@ -395,7 +414,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 12px;
   font-size: 20px;
   color: #f1f0fb;
   font-weight: 500;
@@ -435,7 +454,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin: 12px 0;
+  margin: 10px 0;
 }
 
 .letterBody p {
@@ -454,7 +473,7 @@
   align-items: flex-end;
   justify-content: space-between;
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -525,14 +544,6 @@
   background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
   box-shadow: 0 6px 20px rgba(234, 179, 8, 0.45);
   transform: translateY(-1px);
-}
-
-/* ───────────────────────────────────────────────────────────────────────────
-   Replay / Reset Animation State Overrides
-   ─────────────────────────────────────────────────────────────────────────── */
-
-.unfolding {
-  pointer-events: none;
 }
 
 @media (max-width: 800px) {
