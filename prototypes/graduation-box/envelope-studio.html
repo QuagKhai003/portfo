@@ -1,0 +1,910 @@
+<title>Phong bì tốt nghiệp</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Pinyon+Script&display=swap">
+<style>
+  /* Layout: full-bleed WebGL stage; black envelope centred, letter flies out toward the camera. Thin DOM chrome on top. */
+  :root {
+    color-scheme: dark;
+    --void: #050506;
+    --chrome: #ecebf2;
+    --muted: rgba(236, 235, 242, .5);
+    --chip-bg: rgba(18, 18, 22, .72);
+    --hairline: rgba(255, 255, 255, .09);
+    --ui: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--void); color: var(--chrome); font-family: var(--ui); overflow: hidden;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, .7) 100%); }
+  .tag {
+    position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px));
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+  }
+  .chip {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 8px); opacity: 0;
+    font-size: 13px; letter-spacing: .02em; color: var(--chrome);
+    padding: 9px 16px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--hairline);
+    white-space: nowrap; pointer-events: none;
+    transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .2, 1);
+  }
+  .chip.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast {
+    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px));
+    transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
+    font-size: 13px; padding: 10px 16px; border-radius: 10px; background: rgba(30, 30, 36, .94); border: 1px solid var(--hairline);
+    transition: opacity .3s ease, transform .3s ease; max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .sr { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+  .sr:focus-visible { outline: none; }
+  .kb { position: fixed; left: -9999px; top: 0; }
+  .kb:focus-visible { left: 16px; top: calc(48px + env(safe-area-inset-top, 0px)); padding: 8px 12px; background: #fff; color: #000; border-radius: 6px; font: 500 13px var(--ui); }
+  .fail { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+</style>
+
+<canvas id="gl" aria-label="Phong bì tốt nghiệp ba chiều"></canvas>
+<div class="vignette"></div>
+<div class="tag">Bản thử · phong bì đen 3D</div>
+<div class="chip" id="chip"></div>
+<div class="toast" id="toast" role="status"></div>
+<input id="name" class="sr" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Tên của bạn">
+<button type="button" class="kb" id="kbOpen">Mở phong bì</button>
+<button type="button" class="kb" id="kbReplay">Replay</button>
+<button type="button" class="kb" id="kbNext">Next</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+const gsap = window.gsap
+const $ = (id) => document.getElementById(id)
+const chip = $('chip'), toast = $('toast'), nameInput = $('name')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const coarse = matchMedia('(pointer: coarse)').matches
+if (reduced) gsap.globalTimeline.timeScale(2)
+
+// ── Dimensions (world units) ──
+const W = 5.0, H = 3.2, R = 0.09
+const FRONT_Z = 0.098        // outer face of the bottom panel
+const FLAP_Z = 0.13          // closed flap rests on top of the layered panels
+const FLAP_FH = 1.95         // flap depth from hinge to apex
+const NOTCH_Y = -0.05        // bottom of the pocket's V mouth
+const LW = 4.6, LH = 2.9     // letter: full sheet is LW × 2·LH, folded once to LW × LH
+const LETTER_Z = 0.05
+const REST_Y = H / 2 - 0.14 - LH
+const CLEAR_Y = H / 2 + 0.06 // letter bottom above the pocket
+const SEAL_S = FLAP_FH - 0.36
+
+// ── Renderer / scene ──
+const canvas = $('gl')
+let renderer
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+} catch (e) {
+  document.body.insertAdjacentHTML('beforeend', '<div class="fail">Trình duyệt này không bật được WebGL nên không hiển thị được phong bì 3D.</div>')
+  throw e
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.05
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color('#050506')
+const pmrem = new THREE.PMREMGenerator(renderer)
+// dark studio: black void with a few softboxes, so black surfaces stay black and only catch crisp highlight strips
+const envScene = new THREE.Scene()
+envScene.background = new THREE.Color('#000000')
+const softbox = (w, h, power, pos) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power * 1.04), side: THREE.DoubleSide }))
+  m.position.set(...pos); m.lookAt(0, 0, 0); envScene.add(m)
+}
+softbox(12, 2.2, 4, [0, 7, 4])
+softbox(2, 9, 2.6, [-8, 1, 3])
+softbox(1.4, 9, 1.8, [8, -1, 2.5])
+softbox(8, 0.8, 1.2, [0, -6, 3])
+scene.environment = pmrem.fromScene(envScene, 0.02).texture
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100)
+const composer = new EffectComposer(renderer)
+composer.addPass(new RenderPass(scene, camera))
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.5, 1.05)
+composer.addPass(bloom)
+composer.addPass(new OutputPass())
+
+// ── Procedural textures ──
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  draw(c.getContext('2d'), w, h)
+  const t = new THREE.CanvasTexture(c)
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+// ── "Jacquard" stock ──
+// The Jacquard loom wove patterns from punched cards, the ancestor of the computer. The paper carries that idea:
+// a tonal woven pattern that reads as damask from afar; up close the lattice is circuit traces and the motifs are
+// a neural net, gear, film frame, chip, sewing button, lens aperture, bits and maths glyphs.
+const JQ = 2048, THREADS = 384, CELL = 256
+const motifMask = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = JQ
+  const c = cv.getContext('2d')
+  c.fillStyle = '#000'; c.fillRect(0, 0, JQ, JQ)
+  c.strokeStyle = c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'
+  const dot = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill() }
+  const ring = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke() }
+  const line = (ax, ay, bx, by) => { c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke() }
+  const neural = (x, y, r) => {
+    const layers = [3, 4, 2].map((n, li) => Array.from({ length: n }, (_, k) => [x + (li - 1) * r * 0.85, y + (k - (n - 1) / 2) * r * 0.52]))
+    c.lineWidth = 2
+    for (let li = 0; li < 2; li++) for (const a of layers[li]) for (const b of layers[li + 1]) line(a[0], a[1], b[0], b[1])
+    for (const l of layers) for (const p of l) dot(p[0], p[1], r * 0.11)
+  }
+  const gear = (x, y, r) => {
+    c.lineWidth = 3.5; c.beginPath()
+    const T = 10
+    for (let k = 0; k < T * 4; k++) { const a = (k / (T * 4)) * Math.PI * 2, rr = k % 4 < 2 ? r * 0.92 : r * 0.72; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) }
+    c.closePath(); c.stroke(); ring(x, y, r * 0.3)
+  }
+  const film = (x, y, r) => {
+    c.lineWidth = 3; c.strokeRect(x - r * 0.62, y - r * 0.8, r * 1.24, r * 1.6); c.strokeRect(x - r * 0.32, y - r * 0.5, r * 0.64, r * 1.0)
+    for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) c.fillRect(x + sx * r * 0.48 - r * 0.06, y - r * 0.66 + k * r * 0.4, r * 0.12, r * 0.16)
+  }
+  const chip = (x, y, r) => {
+    c.lineWidth = 3; c.strokeRect(x - r * 0.48, y - r * 0.48, r * 0.96, r * 0.96); c.strokeRect(x - r * 0.2, y - r * 0.2, r * 0.4, r * 0.4)
+    c.lineWidth = 2.5
+    for (let k = 0; k < 4; k++) {
+      const o = (-0.33 + k * 0.22) * r
+      line(x + o, y - r * 0.48, x + o, y - r * 0.78); line(x + o, y + r * 0.48, x + o, y + r * 0.78)
+      line(x - r * 0.48, y + o, x - r * 0.78, y + o); line(x + r * 0.48, y + o, x + r * 0.78, y + o)
+    }
+  }
+  const button = (x, y, r) => { c.lineWidth = 3; ring(x, y, r * 0.72); c.lineWidth = 1.6; ring(x, y, r * 0.56); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) dot(x + a * r * 0.17, y + b * r * 0.17, r * 0.09) }
+  const aperture = (x, y, r) => {
+    c.lineWidth = 2.6; ring(x, y, r * 0.8)
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2, b = a + Math.PI / 3 + 0.6
+      line(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8, x + Math.cos(b) * r * 0.28, y + Math.sin(b) * r * 0.28)
+    }
+  }
+  const bits = (x, y, r) => { c.font = `600 ${r * 0.42}px ui-monospace, Menlo, Consolas, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1 0 1', x, y - r * 0.25); c.fillText('0 1 1', x, y + r * 0.25) }
+  const glyph = (g) => (x, y, r) => { c.font = `italic ${r * 1.25}px Georgia, 'Times New Roman', serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g, x, y + r * 0.06) }
+  const motifs = [neural, gear, glyph('Σ'), film, chip, glyph('∫'), button, aperture, bits, glyph('π'), glyph('λ')]
+  const N = JQ / CELL, h = CELL / 2
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x0 = i * CELL, y0 = j * CELL
+    // lattice diamond drawn as a circuit trace, with vias at its corners
+    c.lineWidth = 3; c.beginPath(); c.moveTo(x0 + h, y0); c.lineTo(x0 + CELL, y0 + h); c.lineTo(x0 + h, y0 + CELL); c.lineTo(x0, y0 + h); c.closePath(); c.stroke()
+    for (const [vx, vy] of [[x0 + h, y0], [x0 + CELL, y0 + h], [x0 + h, y0 + CELL], [x0, y0 + h]]) { c.lineWidth = 3; ring(vx, vy, 7) }
+    for (const [px, py] of [[x0, y0], [x0 + CELL, y0], [x0, y0 + CELL], [x0 + CELL, y0 + CELL]]) dot(px, py, 3.5)
+    motifs[(i * 3 + j * 5) % motifs.length](x0 + h, y0 + h, 52)
+  }
+  const d = c.getImageData(0, 0, JQ, JQ).data, m = new Float32Array(JQ * JQ)
+  for (let k = 0; k < m.length; k++) m[k] = d[k * 4] / 255
+  return m
+})()
+
+const jqData = (() => {
+  const w = JQ, p = w / THREADS, TAU = Math.PI * 2
+  const warpV = Array.from({ length: THREADS }, () => 0.85 + Math.random() * 0.3)
+  const weftV = Array.from({ length: THREADS }, () => 0.85 + Math.random() * 0.3)
+  const warpS = warpV.map(() => Math.random() * TAU).map((ph) => [Math.cos(ph), Math.sin(ph)])
+  const weftS = weftV.map(() => Math.random() * TAU).map((ph) => [Math.cos(ph), Math.sin(ph)])
+  const prof = new Float32Array(w), cell = new Int32Array(w), s3 = new Float32Array(w), c3 = new Float32Array(w)
+  for (let k = 0; k < w; k++) { const ck = k / p; cell[k] = Math.floor(ck); prof[k] = Math.sin(Math.PI * (ck - cell[k])); s3[k] = Math.sin((k / w) * TAU * 3); c3[k] = Math.cos((k / w) * TAU * 3) }
+  const tone = new Uint8ClampedArray(w * w * 4), data = new Uint8ClampedArray(w * w * 4)
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+    const i = cell[x], j = cell[y], warpTop = ((i + j) & 1) === 0
+    const slub = warpTop ? 1 + 0.12 * (s3[y] * warpS[i][0] + c3[y] * warpS[i][1]) : 1 + 0.12 * (s3[x] * weftS[j][0] + c3[x] * weftS[j][1])
+    const h = (warpTop ? prof[x] * (0.55 + 0.45 * prof[y]) * warpV[i] : prof[y] * (0.55 + 0.45 * prof[x]) * weftV[j]) * slub
+    const k = y * w + x, m = motifMask[k]
+    const hw = h * (1 - 0.6 * m) + 0.42 * m                  // motif floats: smoother, like satin threads in a jacquard
+    const n = (Math.random() - 0.5) * 0.08
+    const q = k * 4
+    tone[q] = tone[q + 1] = tone[q + 2] = 226 + 12 * (hw - 0.5) + 29 * m
+    data[q] = 110 + 110 * Math.min(1, hw + n) + 24 * m      // R: bump
+    data[q + 1] = 212 + 38 * hw - 96 * m                    // G: roughness (satin motif catches the light)
+    tone[q + 3] = data[q + 3] = 255
+  }
+  return { tone, data }
+})()
+const jqTex = (arr, srgb) => {
+  const t = canvasTex(JQ, JQ, (c, w, h) => c.putImageData(new ImageData(arr, w, h), 0, 0), srgb)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.25, 0.25); t.anisotropy = 8
+  return t
+}
+const paperTone = jqTex(jqData.tone, true)
+const weaveBump = jqTex(jqData.data, false)   // bump reads R, roughness reads G: one texture serves both
+const weaveRough = weaveBump
+
+// liner: an engineer's notebook in champagne foil (graph paper, formulas, a gear drawing, a lens diagram, a cut line)
+const blueprint = (c, w, h, ink, base) => {
+  c.fillStyle = base; c.fillRect(0, 0, w, h)
+  for (let k = 0; k < w; k += 32) { c.fillStyle = ink(k % 128 === 0 ? 0.16 : 0.06); c.fillRect(k, 0, k % 128 === 0 ? 1.6 : 1, h); c.fillRect(0, k, w, k % 128 === 0 ? 1.6 : 1) }
+  c.fillStyle = c.strokeStyle = ink(0.62); c.lineCap = 'round'
+  const tx = (s, x, y, size = 30) => { c.font = `italic ${size}px Georgia, 'Times New Roman', serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y) }
+  tx('softmax(QKᵀ / √d) · V', 40, 92)
+  tx('e', 600, 92); tx('iπ', 616, 74, 20); tx('+ 1 = 0', 648, 92)
+  tx('P(A | B) = P(B | A) P(A) / P(B)', 330, 330 + 150, 26)
+  tx('∂L / ∂w = δ · xᵀ', 60, 560)
+  tx('∇ · E = ρ / ε₀', 640, 610, 28)
+  tx('f(x) = Σ aₙ xⁿ', 420, 930)
+  // gear drawing with centre lines and a dimension
+  c.lineWidth = 1.6
+  const gx = 200, gy = 300, gr = 78
+  c.beginPath(); for (let k = 0; k < 48; k++) { const a = (k / 48) * Math.PI * 2, rr = k % 4 < 2 ? gr : gr * 0.84; c.lineTo(gx + Math.cos(a) * rr, gy + Math.sin(a) * rr) } c.closePath(); c.stroke()
+  c.beginPath(); c.arc(gx, gy, 22, 0, Math.PI * 2); c.stroke()
+  c.setLineDash([10, 5, 2, 5]); c.beginPath(); c.moveTo(gx - 110, gy); c.lineTo(gx + 110, gy); c.moveTo(gx, gy - 110); c.lineTo(gx, gy + 110); c.stroke(); c.setLineDash([])
+  tx('Ø 24', gx + 60, gy - 92, 20)
+  // lens diagram: parallel rays converging to a focus
+  const lx = 700, ly = 300
+  c.beginPath(); c.ellipse(lx, ly, 14, 80, 0, 0, Math.PI * 2); c.stroke()
+  for (const o of [-60, -30, 0, 30, 60]) { c.beginPath(); c.moveTo(lx - 150, ly + o); c.lineTo(lx, ly + o); c.lineTo(lx + 170, ly); c.stroke() }
+  tx('f', lx + 172, ly - 12, 22)
+  // small network diagram
+  const L = [[3, 300], [4, 400], [2, 500]].map(([n, x]) => Array.from({ length: n }, (_, k) => [x, 740 + (k - (n - 1) / 2) * 52]))
+  for (let li = 0; li < 2; li++) for (const a of L[li]) for (const b of L[li + 1]) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke() }
+  for (const l of L) for (const [x, y] of l) { c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fillStyle = base; c.fill(); c.stroke() }
+  c.fillStyle = ink(0.62)
+  // tailor's cut line
+  c.setLineDash([14, 9]); c.beginPath(); c.moveTo(60, 860); c.bezierCurveTo(220, 800, 300, 980, 380, 1000); c.stroke(); c.setLineDash([])
+  tx('✂', 22, 872, 28)
+  tx('01001011', 780, 860, 22); tx('01001000', 780, 890, 22)
+}
+const liningTex = canvasTex(1024, 1024, (c, w, h) => blueprint(c, w, h, (a) => `rgba(214, 184, 128, ${a})`, '#2a2233'))
+const liningMetal = canvasTex(1024, 1024, (c, w, h) => blueprint(c, w, h, (a) => `rgba(255, 255, 255, ${Math.min(1, a * 1.4)})`, '#000'), false)
+for (const t of [liningTex, liningMetal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.42, 0.42); t.anisotropy = 8 }
+
+
+const radial = (stops) => canvasTex(256, 256, (c, w, h) => {
+  const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+  stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(0, 0, w, h)
+})
+const glowTex = radial([[0, 'rgba(255,255,255,1)'], [0.18, 'rgba(235,238,255,.7)'], [0.45, 'rgba(170,180,255,.16)'], [1, 'rgba(0,0,0,0)']])
+const shadowTex = radial([[0, 'rgba(0,0,0,.85)'], [0.55, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']])
+const backdropTex = radial([[0, '#202027'], [0.45, '#111115'], [1, '#050506']])
+
+// ── Materials ──
+const paper = (color) => new THREE.MeshPhysicalMaterial({
+  color, emissive: '#7d74a8', emissiveIntensity: 0, map: paperTone, roughness: 1, roughnessMap: weaveRough, metalness: 0,
+  bumpMap: weaveBump, bumpScale: 0.8, specularIntensity: 0.3,
+  sheen: 0.7, sheenRoughness: 0.55, sheenColor: new THREE.Color('#8d82a0'),
+  envMapIntensity: 0.1,
+})
+const black = paper('#2b2731')        // back plate + side walls
+const sidePanel = paper('#332e3b')    // left / right folds
+const bottomPanel = paper('#3b3544')  // bottom fold, top layer of the pocket
+const lining = new THREE.MeshStandardMaterial({ map: liningTex, metalnessMap: liningMetal, metalness: 0.65, roughness: 0.5, envMapIntensity: 0.1 })
+const flapFront = paper('#433c4d'); flapFront.side = THREE.FrontSide
+const flapBack = lining.clone(); flapBack.side = THREE.BackSide
+const envMats = [black, sidePanel, bottomPanel, flapFront, lining, flapBack]
+// gilded edges: the cut sides of every panel are edge-painted in muted champagne gold
+const gilt = new THREE.MeshStandardMaterial({ color: '#9a8258', metalness: 1, roughness: 0.46, envMapIntensity: 0.2, side: THREE.DoubleSide })
+// metallic glint only, never bloom: cap the gilt's HDR output below the bloom threshold
+gilt.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.55));') }
+
+// ── Groups ──
+const rig = new THREE.Group(); scene.add(rig)
+const body = new THREE.Group(); rig.add(body)
+
+const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(40, 26), new THREE.MeshBasicMaterial({ map: backdropTex }))
+backdrop.position.z = -6; scene.add(backdrop)
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 5.2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }))
+shadow.position.set(0.15, -0.35, -0.7)   // removed: it spilled past the corners; the key light's real shadow is enough
+
+// ── Envelope body: back plate, side walls, pocket front ──
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape()
+  s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r)
+  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2)
+  s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r)
+  s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2)
+  return s
+}
+const bevel = { bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 10 }
+const backPlate = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(W, H, R), { depth: 0.014, ...bevel }), [black, gilt])
+backPlate.receiveShadow = true
+body.add(backPlate)
+const liningGeo = new THREE.PlaneGeometry(W - 0.12, H - 0.12)
+{ const p = liningGeo.attributes.position, uv = liningGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getY(i)) }   // world-scale uv, same as the flap liner
+const liningPlane = new THREE.Mesh(liningGeo, lining)
+liningPlane.position.z = 0.022; liningPlane.receiveShadow = true; body.add(liningPlane)
+
+const wallShape = new THREE.Shape()
+const t = 0.035
+wallShape.moveTo(-W / 2 + R, -H / 2); wallShape.lineTo(W / 2 - R, -H / 2); wallShape.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R)
+wallShape.lineTo(W / 2, H / 2 - 0.02); wallShape.lineTo(W / 2 - t, H / 2 - 0.02); wallShape.lineTo(W / 2 - t, -H / 2 + t)
+wallShape.lineTo(-W / 2 + t, -H / 2 + t); wallShape.lineTo(-W / 2 + t, H / 2 - 0.02); wallShape.lineTo(-W / 2, H / 2 - 0.02)
+wallShape.lineTo(-W / 2, -H / 2 + R); wallShape.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2)
+const walls = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: 0.06, bevelEnabled: false, curveSegments: 10 }), [black, gilt])
+walls.position.z = 0.01; body.add(walls)
+
+// Pocket = three real folds layered like paper: left + right side folds, then the bottom fold over them
+const thin = { depth: 0.004, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.012, bevelSegments: 4, curveSegments: 24 }
+function sideFold(sx) {
+  const s = new THREE.Shape()
+  const v = (x, y) => [sx * x, y]
+  s.moveTo(...v(W / 2, H / 2 - 0.02))
+  s.lineTo(...v(-0.03, NOTCH_Y))
+  s.lineTo(...v(-0.03, NOTCH_Y - 0.34))
+  s.lineTo(...v(W / 2 - R, -H / 2))
+  s.quadraticCurveTo(...v(W / 2, -H / 2), ...v(W / 2, -H / 2 + R))
+  s.closePath()
+  return s
+}
+const foldL = new THREE.Mesh(new THREE.ExtrudeGeometry(sideFold(-1), thin), [sidePanel, gilt])
+const foldR = new THREE.Mesh(new THREE.ExtrudeGeometry(sideFold(1), thin), [sidePanel, gilt])
+foldL.position.z = 0.07; foldR.position.z = 0.076   // right fold tucks over the left at the centre
+const bottomShape = new THREE.Shape()
+bottomShape.moveTo(-W / 2, -H / 2 + R)
+bottomShape.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2)
+bottomShape.lineTo(W / 2 - R, -H / 2)
+bottomShape.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R)
+bottomShape.bezierCurveTo(W * 0.3, -H * 0.3, W * 0.12, -0.2, 0, -0.17)
+bottomShape.bezierCurveTo(-W * 0.12, -0.2, -W * 0.3, -H * 0.3, -W / 2, -H / 2 + R)
+const foldB = new THREE.Mesh(new THREE.ExtrudeGeometry(bottomShape, thin), [bottomPanel, gilt])
+foldB.position.z = 0.088
+const pocket = new THREE.Group()
+for (const m of [foldL, foldR, foldB]) { m.castShadow = true; m.receiveShadow = true; pocket.add(m) }
+body.add(pocket)
+
+// ── Flap: one continuous grid, bent along a curve (no separate pieces) ──
+const ROWS = 48, COLS = 40
+const flapGeo = new THREE.BufferGeometry()
+const flapPos = new Float32Array((ROWS + 1) * (COLS + 1) * 3)
+const flapUv = new Float32Array((ROWS + 1) * (COLS + 1) * 2)
+const flapIdx = []
+for (let r = 0; r <= ROWS; r++) for (let i = 0; i <= COLS; i++) {
+  const k = r * (COLS + 1) + i
+  flapUv[k * 2] = (i / COLS - 0.5) * W * (1 - r / ROWS); flapUv[k * 2 + 1] = H / 2 - (r / ROWS) * FLAP_FH   // flat-pattern coords, so the weave is not stretched toward the apex
+  if (r < ROWS && i < COLS) {
+    const a = k, b = k + 1, c = k + COLS + 1, d = c + 1
+    flapIdx.push(a, c, b, b, c, d)
+  }
+}
+flapGeo.setAttribute('position', new THREE.BufferAttribute(flapPos, 3))
+flapGeo.setAttribute('uv', new THREE.BufferAttribute(flapUv, 2))
+flapGeo.setIndex(flapIdx)
+flapGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 5)
+const flapGroup = new THREE.Group(); body.add(flapGroup)
+const flapMeshF = new THREE.Mesh(flapGeo, flapFront)
+const flapMeshB = new THREE.Mesh(flapGeo, flapBack)
+flapMeshF.castShadow = true; flapMeshF.receiveShadow = true; flapMeshB.receiveShadow = true
+flapGroup.add(flapMeshF, flapMeshB)
+// the flap's two cut edges: a thin gilded strip extruded behind the surface, so the card reads as thick stock
+const EDGE_T = 0.014
+const edgeGeo = new THREE.BufferGeometry()
+const edgePos = new Float32Array(2 * (ROWS + 1) * 2 * 3)
+const edgeIdx = []
+for (let e = 0; e < 2; e++) for (let r = 0; r < ROWS; r++) {
+  const a = (e * (ROWS + 1) + r) * 2, b = a + 1, c = a + 2, d = a + 3
+  edgeIdx.push(a, c, b, b, c, d)
+}
+edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePos, 3))
+edgeGeo.setIndex(edgeIdx)
+edgeGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 5)
+const flapEdge = new THREE.Mesh(edgeGeo, gilt)
+flapEdge.castShadow = true
+flapGroup.add(flapEdge)
+
+// soft contact shadow under the flap's V edge: one mitred band, so it joins cleanly at the apex and stops inside the envelope's sides
+const aoTex = canvasTex(8, 128, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(0.35, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+  c.fillStyle = g; c.fillRect(0, 0, w, h)
+})
+const aoMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+{
+  const AO_W = 0.2, SIDE = -W / 2 + 0.04, len = Math.hypot(W / 2, FLAP_FH)
+  const dx = (W / 2) / len, dy = -FLAP_FH / len               // left edge, hinge → apex
+  const nx = -FLAP_FH / len, ny = -(W / 2) / len              // away from the flap
+  const at = (x0, y0, x) => [x, y0 + dy * ((x - x0) / dx)]    // point on a line of direction d at a given x
+  const L0 = at(-W / 2, H / 2, SIDE), apex = [0, H / 2 - FLAP_FH]
+  const ox = -W / 2 + nx * AO_W, oy = H / 2 + ny * AO_W        // offset line through the shifted hinge corner
+  const Lo = at(ox, oy, SIDE), Mo = at(ox, oy, 0)
+  const v = [L0, apex, Mo, Lo, [-L0[0], L0[1]], [-Lo[0], Lo[1]]]
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(([x, y]) => [x, y, 0]), 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0], 2))   // v = 1 (dark) on the flap edge
+  g.setIndex([0, 3, 1, 1, 3, 2, 1, 2, 4, 4, 2, 5])
+  const band = new THREE.Mesh(g, aoMat)
+  band.position.z = 0.102
+  body.add(band)
+}
+
+// machined dial in place of a wax seal: knurled rim, guilloché face, lens-aperture blades around an engraved K.
+// It turns a quarter to unlock before the flap lifts.
+const drawDial = (c, w, h) => {
+  const cx = w / 2, cy = h / 2, TAU = Math.PI * 2
+  c.fillStyle = '#a0a0a0'; c.fillRect(0, 0, w, h)
+  // outer scale: 60 ticks, longer every 5
+  c.strokeStyle = '#6c6c6c'
+  for (let k = 0; k < 60; k++) {
+    const a = (k / 60) * TAU, r0 = k % 5 === 0 ? 212 : 224
+    c.lineWidth = k % 5 === 0 ? 3 : 1.6
+    c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * 240, cy + Math.sin(a) * 240); c.stroke()
+  }
+  c.lineWidth = 3.5; c.beginPath(); c.arc(cx, cy, 200, 0, TAU); c.stroke()
+  // guilloché rosette in the middle band
+  c.save(); c.beginPath(); c.arc(cx, cy, 196, 0, TAU); c.arc(cx, cy, 116, 0, TAU, true); c.clip()
+  c.strokeStyle = '#7e7e7e'; c.lineWidth = 1.1
+  for (let k = 0; k < 48; k++) { const a = (k / 48) * TAU; c.beginPath(); c.arc(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46, 112, 0, TAU); c.stroke() }
+  c.restore()
+  c.strokeStyle = '#626262'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, 114, 0, TAU); c.stroke()
+  // aperture blades closing on a hexagonal opening
+  c.fillStyle = '#868686'; c.beginPath(); c.arc(cx, cy, 112, 0, TAU); c.fill()
+  c.strokeStyle = '#5c5c5c'; c.lineWidth = 2.2
+  const hex = Array.from({ length: 6 }, (_, k) => [cx + Math.cos((k / 6) * TAU) * 62, cy + Math.sin((k / 6) * TAU) * 62])
+  for (let k = 0; k < 6; k++) {
+    const [hx, hy] = hex[k], a = (k / 6) * TAU + 1.25
+    c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(cx + Math.cos(a - 0.5) * 100, cy + Math.sin(a - 0.5) * 100, cx + Math.cos(a) * 112, cy + Math.sin(a) * 112); c.stroke()
+  }
+  c.fillStyle = '#9a9a9a'; c.beginPath(); hex.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); c.stroke()
+  c.fillStyle = '#4e4e4e'; c.font = 'italic 92px Newsreader, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('K', cx, cy + 5)
+}
+const sealTop = canvasTex(512, 512, drawDial, false)
+const sealMat = new THREE.MeshStandardMaterial({ color: '#c4a574', metalness: 0.55, roughness: 0.34, map: sealTop, bumpMap: sealTop, bumpScale: 2.2, envMapIntensity: 0.3 })
+sealMat.onBeforeCompile = gilt.onBeforeCompile   // same no-bloom cap as the gilt edges
+envMats.push(sealMat)
+const DIAL_R = 0.2
+const sealPts = [[0, 0], [DIAL_R - 0.012, 0], [DIAL_R, 0.008], [DIAL_R, 0.036], [DIAL_R - 0.007, 0.044], [0, 0.044]].map(([x, y]) => new THREE.Vector2(x, y))
+const sealGeo = new THREE.LatheGeometry(sealPts, 360); sealGeo.rotateX(Math.PI / 2)
+{ // knurl the rim like a watch crown
+  const pa = sealGeo.attributes.position
+  for (let i = 0; i < pa.count; i++) {
+    const x = pa.getX(i), y = pa.getY(i), r = Math.hypot(x, y)
+    if (r < DIAL_R - 0.0015) continue
+    const a = Math.atan2(y, x), k = 1 + 0.02 * Math.max(0, Math.sin(a * 90))
+    pa.setXY(i, x * k, y * k)
+  }
+  sealGeo.computeVertexNormals()
+}
+const seal = new THREE.Group()
+const sealBody = new THREE.Mesh(sealGeo, sealMat)
+const sealFace = new THREE.Mesh(new THREE.CircleGeometry(DIAL_R - 0.007, 64), sealMat)
+sealFace.position.z = 0.0445
+sealBody.castShadow = true
+seal.add(sealBody, sealFace)
+const sealRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#e8e8f0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
+sealRing.scale.set(1.2, 1.2, 1)   // kept for reference, no longer shown: the seal carries no glow
+flapGroup.add(seal)
+
+const easeIO = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
+const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
+const cockle = new Float32Array((ROWS + 1) * (COLS + 1)).map((_, k) => { const r = Math.floor(k / (COLS + 1)), i = k % (COLS + 1); const edge = Math.min(r, i, COLS - i) / 6; return 0.0015 * Math.min(1, edge) * (Math.sin(i * 0.55 + r * 0.21) * 0.6 + Math.sin(r * 0.37 - i * 0.18) * 0.4) })
+const Ys = new Float32Array(ROWS + 1), Zs = new Float32Array(ROWS + 1), TH = new Float32Array(ROWS + 1)
+function setFlap(p) {
+  const e = easeIO(p)
+  const base = Math.PI * e
+  const lag = -1.1 * Math.sin(Math.PI * p)   // tip trails behind the hinge while lifting
+  const curl = 0.24 * e                       // and rests with a gentle backward curl
+  const ds = FLAP_FH / ROWS
+  let y = 0, z = 0
+  Ys[0] = 0; Zs[0] = 0; TH[0] = base
+  for (let r = 1; r <= ROWS; r++) {
+    const f = ((r - 0.5) * ds) / FLAP_FH
+    const th = Math.max(0, base + (lag + curl) * Math.pow(f, 1.4))
+    y -= Math.cos(th) * ds; z += Math.sin(th) * ds
+    Ys[r] = y; Zs[r] = z; TH[r] = th
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    const half = (W / 2) * (1 - r / ROWS)
+    for (let i = 0; i <= COLS; i++) {
+      const k = (r * (COLS + 1) + i) * 3
+      const xx = (i / COLS - 0.5) * 2 * half
+      flapPos[k] = xx; flapPos[k + 1] = Ys[r]; flapPos[k + 2] = Zs[r] + cockle[r * (COLS + 1) + i]
+    }
+  }
+  flapGeo.attributes.position.needsUpdate = true
+  flapGeo.computeVertexNormals()
+  const fn = flapGeo.attributes.normal.array
+  for (let e = 0; e < 2; e++) for (let r = 0; r <= ROWS; r++) {
+    const k = (r * (COLS + 1) + (e ? COLS : 0)) * 3, o = ((e * (ROWS + 1) + r) * 2) * 3
+    for (let a = 0; a < 3; a++) { edgePos[o + a] = flapPos[k + a] + fn[k + a] * 0.001; edgePos[o + 3 + a] = flapPos[k + a] - fn[k + a] * EDGE_T }
+    edgePos[o + 3] += (e ? 1 : -1) * 0.022 * Math.min(1, r / 4)   // tapered to 0 at the hinge so it never pokes past the envelope side; chamfer outward so the gilt reads from the front, like the pocket's bevels
+  }
+  edgeGeo.attributes.position.needsUpdate = true
+  edgeGeo.computeVertexNormals()
+  flapGroup.position.set(0, H / 2, THREE.MathUtils.lerp(FLAP_Z, 0.012, smooth(0.3, 0.62, e)))
+  flapOpen = smooth(0, 0.25, p)
+  aoMat.opacity = 1 - flapOpen
+  // seal follows the flap surface near the apex
+  const fr = SEAL_S / ds, r0 = Math.floor(fr), k = fr - r0
+  const sy = Ys[r0] + (Ys[r0 + 1] - Ys[r0]) * k, sz = Zs[r0] + (Zs[r0 + 1] - Zs[r0]) * k
+  const th = TH[r0] + (TH[r0 + 1] - TH[r0]) * k
+  seal.position.set(0, sy + Math.sin(th) * 0.003, sz + Math.cos(th) * 0.003)
+  seal.rotation.x = -th
+}
+
+// ── Breathing halo: soft light pooled behind the envelope, swelling in and out while it waits ──
+const haloTex = canvasTex(512, 384, (c, w, h) => {
+  c.shadowColor = 'rgba(222, 216, 255, 1)'; c.shadowBlur = 44; c.shadowOffsetX = 2000
+  c.fillStyle = '#ffffff'
+  c.beginPath(); c.roundRect(w * 0.29 - 2000, h * 0.3, w * 0.42, h * 0.4, 20); c.fill()
+})
+const halo = new THREE.Mesh(
+  new THREE.PlaneGeometry(W * 2.3, H * 2.4),
+  new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+)
+halo.position.z = -0.25
+body.add(halo)
+
+// ── Lights ──
+const key = new THREE.DirectionalLight('#fffaf2', 0); key.position.set(-5, 6, 4)
+key.castShadow = true
+key.shadow.mapSize.set(2048, 2048)
+Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 25 })
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = 3
+scene.add(key)
+const rimL = new THREE.DirectionalLight('#dfe3ff', 0); rimL.position.set(5, 3, -3); scene.add(rimL)
+const fill = new THREE.HemisphereLight('#c9cbe0', '#050506', 0); scene.add(fill)
+
+// ── Letter: one sheet folded once, rendered from a canvas ──
+const CW = 1600, CH = 2000, MX = 130
+const INK = '#29243c', VIOLET = '#5646a8'
+const lcanvas = document.createElement('canvas'); lcanvas.width = CW; lcanvas.height = CH
+const lctx = lcanvas.getContext('2d')
+const speckle = document.createElement('canvas'); speckle.width = CW; speckle.height = CH
+{
+  const c = speckle.getContext('2d')
+  for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(110, 85, 45, ${Math.random() * 0.06})`; c.fillRect(Math.random() * CW, Math.random() * CH, Math.random() * 2.4 + 0.6, Math.random() * 2.4 + 0.6) }
+  c.strokeStyle = 'rgba(120, 95, 55, .05)'
+  for (let i = 0; i < 260; i++) { const x = Math.random() * CW, y = Math.random() * CH; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 20, y + 6, x + 30 + Math.random() * 30, y + Math.random() * 14 - 7); c.stroke() }
+}
+const PARAS = [
+  [['We started as classmates, but somewhere between the half-understood lectures and the projects that refused to compile, you became my friend.', 0]],
+  [['You sat with me through the questions too silly to ask out loud, celebrated the small wins like they were huge, and on the days I wanted to quit, you were the reason I kept going.', 0]],
+  [['So before the caps go up: thank you for walking this journey with me. ', 0], ['Learning was the assignment — your friendship was the gift.', 1]],
+]
+const hits = {}
+const ui = { name: '', focused: false, caret: true, hover: '' }
+function pill(c, x, y, w, h, filled, hover, label) {
+  c.beginPath(); c.roundRect(x, y, w, h, h / 2)
+  if (filled) { c.fillStyle = hover ? '#3b3458' : INK; c.fill() }
+  else { c.fillStyle = hover ? 'rgba(41,36,60,.07)' : 'rgba(0,0,0,0)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(41,36,60,.35)'; c.stroke() }
+  c.fillStyle = filled ? '#f6f1e4' : INK
+  c.font = '500 30px Geist, system-ui, sans-serif'; c.letterSpacing = '6px'; c.textAlign = 'center'; c.textBaseline = 'middle'
+  c.fillText(label, x + w / 2 + 3, y + h / 2 + 1)
+  c.letterSpacing = '0px'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'
+}
+function layoutBody(c, fs, top) {
+  const lh = fs * 1.5, width = CW - MX * 2, out = []
+  let y = top
+  for (const runs of PARAS) {
+    const words = []
+    for (const [text, it] of runs) for (const w of text.split(' ')) if (w) words.push([w, it])
+    let line = [], lw = 0
+    const font = (it) => `${it ? 'italic ' : ''}400 ${fs}px Newsreader, Georgia, serif`
+    for (const [w, it] of words) {
+      c.font = font(it); const ww = c.measureText(w).width, sp = c.measureText(' ').width
+      if (line.length && lw + sp + ww > width) { out.push({ y, line }); y += lh; line = []; lw = 0 }
+      line.push({ w, it, x: line.length ? lw + sp : 0, font: font(it) }); lw += (line.length > 1 ? sp : 0) + ww
+    }
+    if (line.length) { out.push({ y, line }); y += lh }
+    y += fs * 0.55
+  }
+  return { lines: out, end: y }
+}
+let bodyLayout = null
+function drawLetter() {
+  const c = lctx
+  const g = c.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#fbf8ef'); g.addColorStop(1, '#f2ecde')
+  c.fillStyle = g; c.fillRect(0, 0, CW, CH)
+  c.drawImage(speckle, 0, 0)
+  const cg = c.createLinearGradient(0, CH / 2 - 26, 0, CH / 2 + 26)
+  cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(0.47, 'rgba(90,70,40,.09)'); cg.addColorStop(0.53, 'rgba(255,255,255,.55)'); cg.addColorStop(1, 'rgba(0,0,0,0)')
+  c.fillStyle = cg; c.fillRect(0, CH / 2 - 26, CW, 52)
+
+  c.fillStyle = '#8c8068'; c.font = '500 30px Geist, system-ui, sans-serif'; c.letterSpacing = '7px'
+  c.fillText('CLASS OF 2026', MX, 150)
+  c.textAlign = 'right'; c.fillText('A LETTER FOR YOU', CW - MX + 7, 150); c.textAlign = 'left'; c.letterSpacing = '0px'
+  c.fillStyle = 'rgba(70,52,20,.18)'; c.fillRect(MX, 186, CW - MX * 2, 2)
+
+  c.font = 'italic 400 92px Newsreader, Georgia, serif'; c.fillStyle = INK; c.fillText('Dear', MX, 340)
+  const fx = MX + c.measureText('Dear').width + 34, fend = CW - MX - 50
+  c.fillStyle = ui.name ? VIOLET : 'rgba(86,70,168,.4)'
+  c.fillText(ui.name || 'your name', fx + 8, 340)
+  if (ui.focused && ui.caret) { const cx = fx + 12 + (ui.name ? c.measureText(ui.name).width : 0); c.fillStyle = VIOLET; c.fillRect(cx, 262, 4, 96) }
+  c.fillStyle = ui.focused || ui.hover === 'name' ? 'rgba(86,70,168,.8)' : 'rgba(86,70,168,.35)'; c.fillRect(fx, 366, fend - fx, 3)
+  c.fillStyle = INK; c.fillText(',', fend + 12, 340)
+  hits.name = { x: fx - 20, y: 220, w: fend - fx + 60, h: 170 }
+
+  if (!bodyLayout) {
+    for (let fs = 58; fs >= 42; fs -= 2) { bodyLayout = layoutBody(c, fs, 490); if (bodyLayout.end <= 1600) break }
+  }
+  for (const { y, line } of bodyLayout.lines) for (const wd of line) {
+    c.font = wd.font; c.fillStyle = wd.it ? VIOLET : '#2f2a3d'; c.fillText(wd.w, MX + wd.x, y)
+  }
+  const sy = Math.max(bodyLayout.end + 40, 1650)
+  c.font = 'italic 400 46px Newsreader, Georgia, serif'; c.fillStyle = '#6f6656'; c.fillText('Sincerely,', MX, sy)
+  c.font = '400 150px "Pinyon Script", cursive'; c.fillStyle = INK; c.fillText('Khai', MX, sy + 150)
+
+  const bh = 104, by = CH - 120 - bh, nw = 270, rw = 290
+  const nx = CW - MX - nw, rx = nx - 26 - rw
+  pill(c, rx, by, rw, bh, false, ui.hover === 'replay', 'REPLAY')
+  pill(c, nx, by, nw, bh, true, ui.hover === 'next', 'NEXT →')
+  hits.replay = { x: rx, y: by, w: rw, h: bh }
+  hits.next = { x: nx, y: by, w: nw, h: bh }
+  letterTex.needsUpdate = true
+}
+const letterTex = new THREE.CanvasTexture(lcanvas)
+letterTex.colorSpace = THREE.SRGBColorSpace
+letterTex.anisotropy = renderer.capabilities.getMaxAnisotropy()
+
+const LSEG_X = 30, LSEG_Y = 90
+const letterGeo = new THREE.PlaneGeometry(LW, LH * 2, LSEG_X, LSEG_Y)
+letterGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6)
+const lBase = letterGeo.attributes.position.array.slice()
+const letterFront = new THREE.MeshStandardMaterial({ map: letterTex, emissive: '#ffffff', emissiveMap: letterTex, emissiveIntensity: 0.14, roughness: 0.95, envMapIntensity: 0.2 })
+const letterBack = new THREE.MeshStandardMaterial({ color: '#efe9da', emissive: '#efe9da', emissiveIntensity: 0.08, roughness: 0.95, side: THREE.BackSide, envMapIntensity: 0.2 })
+const letter = new THREE.Group()
+const letterMeshF = new THREE.Mesh(letterGeo, letterFront)
+letter.add(letterMeshF, new THREE.Mesh(letterGeo, letterBack))
+rig.add(letter)
+
+// letter pose + paper deformation state, driven by GSAP
+const Lt = { x: 0, y: REST_Y, z: LETTER_Z, rx: 0, ry: 0, rz: 0, fold: 1, wave: 0, curl: 0 }
+let lastDeform = ''
+let phase = 0
+function deformLetter() {
+  const sig = `${Lt.fold.toFixed(4)}|${Lt.wave.toFixed(4)}|${Lt.curl.toFixed(4)}|${Lt.wave > 0.001 ? phase.toFixed(3) : 0}`
+  if (sig === lastDeform) return
+  lastDeform = sig
+  const pos = letterGeo.attributes.position.array
+  const phi = Lt.fold * Math.PI, r = 0.011, cLen = phi * r
+  const ex = -r * Math.sin(phi), ez = -r + r * Math.cos(phi), tx = -Math.cos(phi), tz = -Math.sin(phi)
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = lBase[i], y0 = lBase[i + 1]
+    let y, z
+    if (y0 >= 0) { y = y0; z = 0 }
+    else {
+      const tt = -y0
+      if (tt <= cLen) { const a = tt / r; y = -r * Math.sin(a); z = -r + r * Math.cos(a) }
+      else { y = ex + (tt - cLen) * tx; z = ez + (tt - cLen) * tz }
+    }
+    z += Lt.wave * 0.13 * Math.sin(y * 1.5 + phase) + Lt.curl * 0.22 * Math.pow(x / (LW / 2), 2)
+    pos[i] = x; pos[i + 1] = y; pos[i + 2] = z
+  }
+  letterGeo.attributes.position.needsUpdate = true
+  letterGeo.computeVertexNormals()
+}
+
+// ── Lighting / effect state, driven by GSAP ──
+const L = { lit: 0 }
+const FX = { breath: 0 }
+let flapOpen = 0
+const B = { y: 0, z: 0, rx: 0 }
+function applyFx() {
+  const lit = L.lit
+  key.intensity = 0.15 + 2.6 * lit
+  rimL.intensity = 1.4 * lit
+  fill.intensity = 0.03 + 0.7 * lit
+  for (const m of envMats) m.envMapIntensity = 0.04 + 0.3 * lit
+  gilt.envMapIntensity = 0.04 + 0.22 * lit
+  const br = FX.breath
+  halo.material.opacity = 0.05 + 0.3 * br
+  halo.scale.setScalar(0.97 + 0.06 * br)
+  sealRing.material.opacity = 0
+  for (const m of envMats) m.emissiveIntensity = 0.025 * br
+  body.position.set(0, B.y, B.z); body.rotation.x = B.rx
+}
+
+// ── Framing ──
+let camZ = 11, letterFinalZ = 0, bodyBackZ = -2
+function layout() {
+  const w = innerWidth, h = innerHeight, aspect = w / h
+  renderer.setSize(w, h, false); composer.setSize(w, h)
+  camera.aspect = aspect
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  camZ = Math.max((W / 0.74) / (2 * tanH * aspect), (H / 0.52) / (2 * tanH))
+  const distL = Math.max((LH * 2 / 0.84) / (2 * tanH), (LW / 0.9) / (2 * tanH * aspect))
+  letterFinalZ = camZ - distL
+  bodyBackZ = Math.min(-1.6, letterFinalZ - 1.8)
+  camera.position.set(0, 0, camZ)
+  camera.updateProjectionMatrix()
+}
+
+// ── Pointer: tilt follows the cursor, taps open / interact ──
+let tx = 0, ty = 0, cx = 0, cy = 0, moved = false
+let down = null
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
+function pick(e, objects) {
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+  ray.setFromCamera(ndc, camera)
+  return ray.intersectObjects(objects, true)[0]
+}
+function letterRegion(e) {
+  const hit = pick(e, [letterMeshF])
+  if (!hit || !hit.uv) return ''
+  const px = hit.uv.x * CW, py = (1 - hit.uv.y) * CH
+  for (const k of ['name', 'replay', 'next']) { const r = hits[k]; if (r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return k }
+  return ''
+}
+canvas.addEventListener('pointermove', (e) => {
+  tx = (e.clientX / innerWidth - 0.5) * 2; ty = (e.clientY / innerHeight - 0.5) * 2; moved = true
+  if (e.pointerType !== 'mouse') return
+  let cursor = 'default'
+  if (state === 'armed' && pick(e, [seal, flapMeshF, pocket])) cursor = 'pointer'
+  if (state === 'reading') {
+    const reg = letterRegion(e)
+    if (reg) cursor = reg === 'name' ? 'text' : 'pointer'
+    if (reg !== ui.hover) { ui.hover = reg; drawLetter() }
+  }
+  canvas.style.cursor = cursor
+  hoverSeal = state === 'armed' && cursor === 'pointer'
+})
+canvas.addEventListener('pointerleave', () => { tx = 0; ty = 0; moved = false })
+canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY } })
+canvas.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; return }
+  down = null
+  if (state === 'armed' && pick(e, [seal, flapMeshF, pocket])) { open(); return }
+  if (state === 'reading') {
+    const reg = letterRegion(e)
+    if (reg === 'name') nameInput.focus({ preventScroll: true })
+    else if (reg === 'replay') closeUp()
+    else if (reg === 'next') showToast('Trên website, nút này sẽ chuyển sang trang /home.')
+    else nameInput.blur()
+  }
+})
+let hoverSeal = false
+
+nameInput.addEventListener('input', () => { ui.name = nameInput.value; drawLetter() })
+nameInput.addEventListener('focus', () => { ui.focused = true; ui.caret = true; drawLetter() })
+nameInput.addEventListener('blur', () => { ui.focused = false; drawLetter() })
+nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') nameInput.blur() })
+setInterval(() => { if (ui.focused) { ui.caret = !ui.caret; drawLetter() } }, 530)
+$('kbOpen').addEventListener('click', () => { if (state === 'armed') open() })
+$('kbReplay').addEventListener('click', () => { if (state === 'reading') closeUp() })
+$('kbNext').addEventListener('click', () => { if (state === 'reading') showToast('Trên website, nút này sẽ chuyển sang trang /home.') })
+
+const setChip = (text) => { if (text) chip.textContent = text; chip.classList.toggle('show', !!text) }
+function showToast(text) { toast.textContent = text; toast.classList.add('show'); clearTimeout(showToast.t); showToast.t = setTimeout(() => toast.classList.remove('show'), 2600) }
+
+// ── Sequences ──
+let state = 'intro', master = null
+window.__envelope = { get state() { return state }, get master() { return master } }
+
+function arm() {
+  state = 'armed'
+  setChip(coarse ? 'Chạm vào núm xoay để mở' : 'Nhấn vào núm xoay để mở')
+  master = gsap.timeline({ repeat: -1 })
+  master.to(FX, { breath: 1, duration: 1.9, ease: 'sine.inOut' }).to(FX, { breath: 0.25, duration: 1.9, ease: 'sine.inOut' })
+}
+
+function intro() {
+  state = 'intro'
+  const tl = gsap.timeline({ onComplete: arm })
+  master = tl
+  tl.to(L, { lit: 1, duration: 1.8, ease: 'power2.out' })
+  tl.to(FX, { breath: 0.25, duration: 1.2, ease: 'sine.out' }, '<0.5')
+}
+
+function open() {
+  if (master) master.kill()
+  state = 'opening'
+  setChip('')
+  canvas.style.cursor = 'default'
+  const F = { p: 0 }
+  const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+  master = tl
+  tl.to(FX, { breath: 0.12, duration: 0.9, ease: 'sine.out' }, 0)
+  tl.to(seal.scale, { x: 0.92, y: 0.92, z: 0.92, duration: 0.12, yoyo: true, repeat: 1, ease: 'power1.out' }, 0)
+
+  // flap peels open as one sheet
+  // the dial turns a quarter to unlock
+  tl.to(seal.rotation, { z: -Math.PI / 2, duration: 0.75, ease: 'power3.inOut' }, 0.05)
+  tl.addLabel('flap', 0.6)
+  tl.to(F, { p: 1, duration: 1.7, ease: 'none', onUpdate: () => setFlap(F.p) }, 'flap')
+
+  // letter slides straight up inside the pocket (no sway until it is clear)
+  tl.addLabel('rise', 'flap+=1.25')
+  tl.to(Lt, { y: CLEAR_Y, duration: 1.25, ease: 'power2.inOut' }, 'rise')
+  tl.to(Lt, { wave: 0.25, duration: 0.4, ease: 'sine.out' }, 'rise+=0.95')
+
+  // clear of the pocket: arc up and toward the camera, paper flexing
+  tl.addLabel('arc', 'rise+=1.25')
+  tl.to(Lt, { y: CLEAR_Y + 0.6, z: 1.25, rx: -0.32, rz: 0.06, curl: 0.35, duration: 0.95, ease: 'power2.out' }, 'arc')
+
+  // drift down in front of the envelope like a falling sheet
+  tl.addLabel('fall', 'arc+=0.85')
+  tl.to(Lt, { y: -LH / 2, duration: 2.5, ease: 'sine.inOut' }, 'fall')
+  tl.to(Lt, {
+    keyframes: {
+      x: [0, 0.55, -0.42, 0.16, 0],
+      rz: [0.06, 0.13, -0.1, 0.04, 0],
+      ry: [0, -0.3, 0.24, -0.08, 0],
+      rx: [-0.32, 0.18, -0.16, 0.06, 0],
+      wave: [0.25, 0.5, 0.35, 0.15, 0],
+      curl: [0.35, -0.2, 0.25, -0.05, 0],
+      easeEach: 'sine.inOut',
+    },
+    duration: 2.5,
+  }, 'fall')
+  tl.to(B, { y: -0.9, z: () => bodyBackZ, rx: -0.2, duration: 2.2 }, 'fall+=0.1')
+
+  // land and unfold to full page
+  tl.addLabel('unfold', 'fall+=2.4')
+  tl.to(Lt, { fold: 0, duration: 1.15, ease: 'power3.inOut' }, 'unfold')
+  tl.to(Lt, { y: 0, z: () => letterFinalZ, duration: 1.15 }, 'unfold')
+  tl.add(() => { state = 'reading'; if (!coarse) nameInput.focus({ preventScroll: true }) })
+}
+
+function closeUp() {
+  if (master) master.kill()
+  nameInput.blur()
+  state = 'closing'
+  ui.hover = ''; drawLetter()
+  const F = { p: 1 }
+  const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' }, onComplete: arm })
+  master = tl
+  tl.to(Lt, { fold: 1, y: -LH / 2, duration: 1.0, ease: 'power3.inOut' })
+  tl.addLabel('lift')
+  tl.to(Lt, { y: CLEAR_Y + 0.6, z: 1.25, rx: -0.2, wave: 0.2, duration: 1.2 }, 'lift')
+  tl.to(B, { y: 0, z: 0, rx: 0, duration: 1.4 }, 'lift')
+  tl.to(Lt, { z: LETTER_Z, y: CLEAR_Y, rx: 0, rz: 0, ry: 0, x: 0, wave: 0, curl: 0, duration: 0.9 }, 'lift+=1.3')
+  tl.to(Lt, { y: REST_Y, duration: 1.0 }, '>')
+  tl.to(F, { p: 0, duration: 1.5, ease: 'none', onUpdate: () => setFlap(F.p) }, '>-0.1')
+  tl.to(seal.rotation, { z: 0, duration: 0.7, ease: 'power3.inOut' }, '>-0.05')
+}
+
+// ── Loop ──
+const clock = new THREE.Clock()
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime
+  let gx = tx, gy = ty
+  if (!moved) { gx = Math.sin(time * 0.45) * 0.3; gy = Math.cos(time * 0.37) * 0.2 }
+  cx += (gx - cx) * 0.06; cy += (gy - cy) * 0.06
+  const amp = reduced ? 0 : state === 'reading' ? 0.3 : 1
+  rig.rotation.y = cx * 0.36 * amp
+  rig.rotation.x = cy * 0.24 * amp
+  camera.position.x = cx * 0.12 * amp
+  camera.lookAt(0, 0, 0)
+
+  const target = hoverSeal ? 1.08 : 1
+  if (state === 'armed') seal.scale.setScalar(seal.scale.x + (target - seal.scale.x) * 0.15)
+
+  if (Lt.wave > 0.001) phase += dt * 3.2
+  deformLetter()
+  letter.position.set(Lt.x, Lt.y, Lt.z)
+  letter.rotation.set(Lt.rx, Lt.ry, Lt.rz)
+  applyFx()
+  composer.render()
+  requestAnimationFrame(frame)
+}
+
+// ── Boot ──
+addEventListener('resize', layout)
+layout()
+setFlap(0)
+deformLetter()
+const fontsReady = Promise.race([
+  Promise.all(['400 58px Newsreader', 'italic 400 58px Newsreader', '400 150px "Pinyon Script"', '500 30px Geist'].map((f) => document.fonts.load(f))),
+  new Promise((r) => setTimeout(r, 2500)),
+])
+fontsReady.then(() => {
+  bodyLayout = null
+  drawLetter()
+  drawDial(sealTop.image.getContext('2d'), 512, 512)
+  sealTop.needsUpdate = true
+  requestAnimationFrame(frame)
+  setTimeout(intro, 300)
+})
+</script>

@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "scripts/**",
+    // Standalone HTML/three.js prototypes, not part of the Next app
+    "prototypes/**",
   ]),
   {
     rules: {

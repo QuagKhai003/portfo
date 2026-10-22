@@ -1,0 +1,21 @@
+import { chromium } from 'file:///C:/Users/quang/Code/portfolio-website/node_modules/playwright/index.mjs'
+const [file, outDir, ...times] = process.argv.slice(2)
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const p = await b.newPage({ viewport: { width: 1000, height: 640 } })
+const errs = []; p.on('pageerror', e => errs.push(e.message))
+await p.goto('file:///' + file)
+await p.evaluate(() => { gsap.ticker.lagSmoothing(0); gsap.globalTimeline.timeScale(8) })
+await p.mouse.move(500, 320)
+await p.waitForFunction(() => window.__box?.state === 'armed', null, { timeout: 300000 })
+await p.evaluate(() => document.getElementById('kbOpen').click())
+await p.evaluate(() => { const m = window.__box.master; m.progress(1) })
+await p.waitForFunction(() => window.__box.state === 'reading', null, { timeout: 120000 })
+await p.evaluate(() => document.getElementById('kbReplay').click())
+for (const t of times) {
+  await p.evaluate((t) => { const m = window.__box.master; m.pause(); m.time(+t, false) }, t)
+  await p.waitForTimeout(2000); await p.screenshot({ path: `${outDir}/close-t${t}.png`, timeout: 120000 }); console.log(await p.evaluate(() => JSON.stringify({ lidP: 0 }))); console.log('t', t)
+}
+await p.evaluate(() => window.__box.master.progress(1))
+await p.waitForFunction(() => window.__box.state === 'armed', null, { timeout: 120000 }); console.log('re-armed')
+console.log(JSON.stringify(errs))
+await b.close()
